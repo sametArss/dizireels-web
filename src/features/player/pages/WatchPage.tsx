@@ -7,6 +7,7 @@ import {
   VolumeX,
   Subtitles,
   Maximize2,
+  Minimize2,
   Heart,
   Bookmark,
   Share2,
@@ -70,8 +71,19 @@ export const WatchPage: React.FC = () => {
   const [episodeLoading, setEpisodeLoading] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [mobileEpisodesOpen, setMobileEpisodesOpen] = useState(false)
+  const [isExpanded, setIsExpanded] = useState(false)
 
   const playerStageRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsExpanded(false)
+      }
+    }
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
 
   const forceTourPaywall = tourActive && tourStep === 5 && episodeNumber === 7
   const unlocked =
@@ -103,6 +115,7 @@ export const WatchPage: React.FC = () => {
       if (e.key === 'Escape') {
         setShortcutsOpen(false)
         setMobileEpisodesOpen(false)
+        setIsExpanded(false)
         return
       }
       if (!unlocked) return
@@ -113,12 +126,7 @@ export const WatchPage: React.FC = () => {
       } else if (e.key.toLowerCase() === 'm') {
         setMuted((m) => !m)
       } else if (e.key.toLowerCase() === 'f') {
-        if (!playerStageRef.current) return
-        if (!document.fullscreenElement) {
-          playerStageRef.current.requestFullscreen?.().catch(() => {})
-        } else {
-          document.exitFullscreen?.().catch(() => {})
-        }
+        handleFullscreen()
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -182,13 +190,20 @@ export const WatchPage: React.FC = () => {
   }
 
   const handleFullscreen = () => {
+    const next = !isExpanded
+    setIsExpanded(next)
+
     if (!playerStageRef.current) return
-    if (!document.fullscreenElement) {
-      playerStageRef.current.requestFullscreen?.().catch(() => {
-        showToast('Tam ekran modu tarayıcı tarafından engellendi.', 'info')
-      })
+    if (next) {
+      if (playerStageRef.current.requestFullscreen && !document.fullscreenElement) {
+        playerStageRef.current.requestFullscreen().catch(() => {
+          // iOS Safari & WebKit fallback: CSS fixed inset-0 z-[90] handles full-screen seamlessly
+        })
+      }
     } else {
-      document.exitFullscreen?.().catch(() => {})
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {})
+      }
     }
   }
 
@@ -257,7 +272,11 @@ export const WatchPage: React.FC = () => {
       {/* LEFT / CENTER: Mobile 100dvh Reels Stage | Desktop Centered 9:16 Theater Stage */}
       <div
         ref={playerStageRef}
-        className="fixed inset-0 z-30 h-[100dvh] w-full bg-black lg:static lg:z-auto lg:h-auto lg:flex-1 relative flex flex-col items-center justify-center lg:bg-[#050508] lg:px-4 lg:py-6 overflow-hidden"
+        className={`${
+          isExpanded
+            ? 'fixed inset-0 z-[90] h-[100dvh] w-screen bg-black'
+            : 'fixed inset-0 z-[45] h-[100dvh] w-full bg-black lg:static lg:z-auto lg:h-auto lg:flex-1 lg:bg-[#050508] lg:px-4 lg:py-6'
+        } relative flex flex-col items-center justify-center overflow-hidden`}
       >
         {/* Desktop subtle ambient backdrop */}
         <div
@@ -284,8 +303,18 @@ export const WatchPage: React.FC = () => {
         </div>
 
         {/* Player Frame Wrapper */}
-        <div className="relative z-10 w-full h-full lg:w-auto lg:h-auto flex items-end gap-4">
-          <div className="relative w-full h-full lg:w-[390px] lg:h-auto lg:aspect-[9/16] lg:max-h-[calc(100vh-140px)] lg:rounded-2xl overflow-hidden bg-[#111118] lg:border lg:border-[rgba(255,255,255,0.14)] shadow-2xl select-none">
+        <div
+          className={`relative z-10 flex items-end gap-4 ${
+            isExpanded ? 'w-full h-full justify-center' : 'w-full h-full lg:w-auto lg:h-auto'
+          }`}
+        >
+          <div
+            className={`relative overflow-hidden bg-[#111118] shadow-2xl select-none ${
+              isExpanded
+                ? 'w-full h-full lg:w-auto lg:h-[96dvh] lg:aspect-[9/16] lg:rounded-xl'
+                : 'w-full h-full lg:w-[390px] lg:h-auto lg:aspect-[9/16] lg:max-h-[calc(100vh-140px)] lg:rounded-2xl lg:border lg:border-[rgba(255,255,255,0.14)]'
+            }`}
+          >
             {/* Video Visual Canvas */}
             <img
               src={drama.posterUrl}
@@ -520,13 +549,13 @@ export const WatchPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* Mobile Prev/Next Episode Controls */}
-                    <div className="flex lg:hidden items-center gap-2">
+                    {/* Mobile Prev/Next Episode + Fullscreen/Expand Controls */}
+                    <div className="flex lg:hidden items-center gap-1.5">
                       <button
                         type="button"
                         disabled={currentEp.number <= 1}
                         onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number - 1}`)}
-                        className="h-9 px-3 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
+                        className="h-9 px-2.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" /> Önceki
                       </button>
@@ -534,9 +563,22 @@ export const WatchPage: React.FC = () => {
                         type="button"
                         disabled={currentEp.number >= drama.totalEpisodes}
                         onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number + 1}`)}
-                        className="h-9 px-3 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
+                        className="h-9 px-2.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
                       >
                         Sonraki <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleFullscreen}
+                        className="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center"
+                        title={isExpanded ? 'Küçült' : 'Tam Ekran Büyüt'}
+                        aria-label={isExpanded ? 'Küçült' : 'Tam Ekran Büyüt'}
+                      >
+                        {isExpanded ? (
+                          <Minimize2 className="w-4 h-4" />
+                        ) : (
+                          <Maximize2 className="w-4 h-4" />
+                        )}
                       </button>
                     </div>
 
@@ -554,9 +596,13 @@ export const WatchPage: React.FC = () => {
                         type="button"
                         onClick={handleFullscreen}
                         className="p-1.5 rounded-lg text-white hover:bg-white/15 transition-colors"
-                        title="Tam Ekran"
+                        title={isExpanded ? 'Tam Ekrandan Çık' : 'Tam Ekran'}
                       >
-                        <Maximize2 className="w-4 h-4" />
+                        {isExpanded ? (
+                          <Minimize2 className="w-4 h-4" />
+                        ) : (
+                          <Maximize2 className="w-4 h-4" />
+                        )}
                       </button>
                     </div>
                   </div>
