@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 
 interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg'
@@ -13,6 +13,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   badge,
   className = '',
 }) => {
+  const uid = useId()
+  const crimsonId = `${uid}-crimson`
+  const goldId = `${uid}-gold`
   const iconDims =
     size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-10 h-10' : 'w-8 h-8'
   const textSize =
@@ -29,11 +32,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="dr-crimson" x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+          <linearGradient id={crimsonId} x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FF2E54" />
             <stop offset="100%" stopColor="#C81038" />
           </linearGradient>
-          <linearGradient id="dr-gold" x1="6" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+          <linearGradient id={goldId} x1="6" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#F5B841" />
             <stop offset="100%" stopColor="#F5B841" stopOpacity="0.25" />
           </linearGradient>
@@ -47,7 +50,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           height="34"
           rx="9"
           fill="#111118"
-          stroke="url(#dr-gold)"
+          stroke={`url(#${goldId})`}
           strokeOpacity="0.45"
           strokeWidth="1.2"
         />
@@ -59,7 +62,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           width="20"
           height="27"
           rx="4.5"
-          fill="url(#dr-crimson)"
+          fill={`url(#${crimsonId})`}
         />
 
         {/* Subtle film reel notches on left & right edge */}

@@ -47,8 +47,7 @@ export const Navbar: React.FC = () => {
         {/* Left: Logo + Desktop Nav */}
         <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link to="/" className="flex items-center shrink-0">
-            <BrandLogo size="sm" className="sm:hidden" />
-            <BrandLogo size="md" className="hidden sm:inline-flex" />
+            <BrandLogo size="md" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6">
