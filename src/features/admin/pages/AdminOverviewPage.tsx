@@ -255,10 +255,13 @@ export const AdminOverviewPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="h-56 flex items-end justify-between gap-2 pt-4">
-            {EPISODE_DROPOFF_FUNNEL.map((item) => (
-              <div key={item.ep} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                <span className="text-[11px] font-bold text-[#F8FAFC] tabular-nums">
+          <div className="h-56 flex items-end justify-between gap-1.5 sm:gap-2 pt-4">
+            {EPISODE_DROPOFF_FUNNEL.map((item, idx) => (
+              <div
+                key={item.ep}
+                className="flex-1 min-w-0 flex flex-col items-center gap-1.5 sm:gap-2 h-full justify-end"
+              >
+                <span className="text-[9px] sm:text-[11px] font-bold text-[#F8FAFC] tabular-nums">
                   %{item.retention}
                 </span>
                 <div className="w-full bg-[#171721] rounded-t-lg h-full flex items-end overflow-hidden border border-[rgba(255,255,255,0.05)]">
@@ -269,7 +272,10 @@ export const AdminOverviewPage: React.FC = () => {
                     style={{ height: `${item.retention}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-[#94A3B8] whitespace-nowrap">{item.ep}</span>
+                <span className="text-[9px] sm:text-[10px] text-[#94A3B8] whitespace-nowrap">
+                  <span className="sm:hidden">B{idx + 1}</span>
+                  <span className="hidden sm:inline">{item.ep}</span>
+                </span>
               </div>
             ))}
           </div>
@@ -295,7 +301,49 @@ export const AdminOverviewPage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card List (< md) */}
+        <div className="md:hidden divide-y divide-[rgba(255,255,255,0.06)]">
+          {topDramas.map((d) => (
+            <div key={d.id} className="p-4 space-y-3">
+              <div className="flex items-center gap-3">
+                <img
+                  src={d.posterUrl}
+                  alt={d.title}
+                  className="w-10 h-14 rounded-md object-cover bg-[#171721] shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-sm text-[#F8FAFC] truncate">{d.title}</div>
+                  <div className="text-xs text-[#64748B] mt-0.5">
+                    {d.totalEpisodes} Bölüm · {d.contentType}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-xs font-bold text-[#F5B841] tabular-nums">
+                    {d.coinRevenue.toLocaleString('tr-TR')} Coin
+                  </div>
+                  <div className="text-[11px] text-[#94A3B8] tabular-nums">{d.views}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="px-2.5 py-1.5 rounded-lg bg-[#171721] flex justify-between">
+                  <span className="text-[#64748B]">Tamamlama</span>
+                  <span className="text-[#10B981] font-semibold tabular-nums">
+                    %{d.completionRate}
+                  </span>
+                </div>
+                <div className="px-2.5 py-1.5 rounded-lg bg-[#171721] flex justify-between">
+                  <span className="text-[#64748B]">Paywall</span>
+                  <span className="text-[#F8FAFC] font-semibold tabular-nums">
+                    %{d.paywallConv}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[rgba(255,255,255,0.08)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#08080C]/50">

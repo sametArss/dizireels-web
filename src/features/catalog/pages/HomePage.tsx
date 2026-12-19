@@ -52,26 +52,26 @@ export const HomePage: React.FC = () => {
       {skeletonPreview ? (
         <HeroSkeleton />
       ) : (
-        <section className="relative rounded-2xl overflow-hidden border border-[rgba(255,255,255,0.08)] bg-[#111118] min-h-[500px] lg:min-h-[560px] flex items-end">
+        <section className="relative rounded-2xl overflow-hidden border border-[rgba(255,255,255,0.08)] bg-[#111118] min-h-[430px] sm:min-h-[500px] lg:min-h-[560px] flex items-end">
           <img
             src={heroDrama.backdropUrl}
             alt={heroDrama.title}
             className="absolute inset-0 w-full h-full object-cover opacity-65 transition-all duration-500"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08080C] via-[#08080C]/65 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08080C] via-[#08080C]/75 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#08080C] via-[#08080C]/75 to-transparent" />
 
-          <div className="relative z-10 w-full p-6 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-            <div className="max-w-2xl space-y-4">
+          <div className="relative z-10 w-full p-5 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8">
+            <div className="max-w-2xl space-y-3 sm:space-y-4">
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-2">
                 {heroDrama.contentType === 'AiGenerated' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/40">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/40">
                     <Sparkles className="w-3.5 h-3.5" />
                     AI Üretimi
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold tracking-wide bg-[#FF2E54]/15 text-[#FF2E54] border border-[#FF2E54]/30">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wide bg-[#FF2E54]/15 text-[#FF2E54] border border-[#FF2E54]/30">
                     DİZİREELS ORIGINAL
                   </span>
                 )}
@@ -83,48 +83,50 @@ export const HomePage: React.FC = () => {
                   {heroDrama.rating}
                 </span>
                 <span className="text-xs text-[#94A3B8] tabular-nums">
-                  1 Sezon · {heroDrama.totalEpisodes} Bölüm · Ort. {heroDrama.episodeDurationAvg}
+                  {heroDrama.totalEpisodes} Bölüm · {heroDrama.episodeDurationAvg}
                 </span>
               </div>
 
-              <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#F8FAFC] leading-[1.1]">
+              <h1 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl text-[#F8FAFC] leading-[1.12]">
                 {heroDrama.title}
               </h1>
 
-              <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed max-w-xl line-clamp-3">
+              <p className="text-xs sm:text-base text-[#94A3B8] leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-3">
                 {heroDrama.synopsis}
               </p>
 
-              {/* CTA Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              {/* CTA Buttons (44px+ mobile touch targets) */}
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
                 <Link
                   to={`/izle/${heroDrama.slug}/1`}
-                  className="inline-flex items-center gap-2.5 h-12 px-6 rounded-xl bg-[#FF2E54] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors shadow-lg shadow-[#FF2E54]/15"
+                  className="inline-flex items-center justify-center gap-2.5 min-h-[44px] h-12 px-6 rounded-xl bg-[#FF2E54] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors shadow-lg shadow-[#FF2E54]/15"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   1. Bölümü İzle
                 </Link>
 
-                <button
-                  type="button"
-                  onClick={() => toggleFavorite(heroDrama.slug)}
-                  className={`inline-flex items-center gap-2 h-12 px-5 rounded-xl text-sm font-semibold border transition-colors ${
-                    isHeroFav
-                      ? 'bg-[#F8FAFC] text-[#08080C] border-white'
-                      : 'bg-[#171721]/80 hover:bg-[#1F1F2E] text-[#F8FAFC] border-[rgba(255,255,255,0.14)] backdrop-blur-md'
-                  }`}
-                >
-                  {isHeroFav ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                  {isHeroFav ? 'Listemde' : 'Listeme Ekle'}
-                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(heroDrama.slug)}
+                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[44px] h-12 px-5 rounded-xl text-sm font-semibold border transition-colors ${
+                      isHeroFav
+                        ? 'bg-[#F8FAFC] text-[#08080C] border-white'
+                        : 'bg-[#171721]/80 hover:bg-[#1F1F2E] text-[#F8FAFC] border-[rgba(255,255,255,0.14)] backdrop-blur-md'
+                    }`}
+                  >
+                    {isHeroFav ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    {isHeroFav ? 'Listemde' : 'Listeme Ekle'}
+                  </button>
 
-                <Link
-                  to={`/dizi/${heroDrama.slug}`}
-                  className="inline-flex items-center gap-1.5 h-12 px-4 rounded-xl text-sm font-medium text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
-                >
-                  Detaylar
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
+                  <Link
+                    to={`/dizi/${heroDrama.slug}`}
+                    className="inline-flex items-center justify-center gap-1 min-h-[44px] h-12 px-4 rounded-xl bg-[#111118]/70 sm:bg-transparent border border-[rgba(255,255,255,0.1)] sm:border-transparent text-sm font-medium text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+                  >
+                    Detaylar
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
               </div>
             </div>
 
@@ -135,7 +137,7 @@ export const HomePage: React.FC = () => {
                   key={d.id}
                   type="button"
                   onClick={() => setHeroIndex(idx)}
-                  className={`group relative w-16 sm:w-20 aspect-[9/16] rounded-lg overflow-hidden border-2 transition-all duration-200 ${
+                  className={`group relative w-14 sm:w-20 aspect-[9/16] rounded-lg overflow-hidden border-2 transition-all duration-200 ${
                     idx === heroIndex
                       ? 'border-[#FF2E54] scale-105 opacity-100'
                       : 'border-transparent opacity-55 hover:opacity-90'
@@ -170,12 +172,12 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 sm:pb-0">
             {continueWatchingItems.slice(0, 4).map(({ drama, episode, progressPercent }) => (
               <Link
                 key={drama.id}
                 to={`/izle/${drama.slug}/${episode}`}
-                className="group flex items-center gap-3.5 p-3 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.18)] transition-all duration-200"
+                className="group min-w-[260px] sm:min-w-0 snap-start flex items-center gap-3.5 p-3 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.18)] transition-all duration-200"
               >
                 <div className="relative w-16 aspect-[9/16] rounded-lg overflow-hidden shrink-0 bg-[#111118]">
                   <img
@@ -246,7 +248,7 @@ export const HomePage: React.FC = () => {
         {skeletonPreview ? (
           <CatalogGridSkeleton count={10} />
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
             {filteredDramas.map((drama) => (
               <DramaCard key={drama.id} drama={drama} />
             ))}
@@ -274,7 +276,7 @@ export const HomePage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
             {trendingDramas.map((drama, i) => (
               <DramaCard key={drama.id} drama={drama} rank={i + 1} />
             ))}

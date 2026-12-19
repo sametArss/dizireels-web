@@ -257,10 +257,40 @@ export const ProfilePage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: Coin İşlem Geçmişi (Ledger Table) */}
+      {/* TAB 3: Coin İşlem Geçmişi (Mobile Cards + Desktop Ledger Table) */}
       {activeTab === 'ledger' && (
         <div className="rounded-2xl bg-[#111118] border border-[rgba(255,255,255,0.08)] overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="md:hidden divide-y divide-[rgba(255,255,255,0.06)]">
+            {ledger.map((row) => (
+              <div key={row.id} className="p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#F8FAFC]">{row.type}</span>
+                  <span
+                    className={`text-sm font-bold tabular-nums ${
+                      row.amount > 0 ? 'text-[#10B981]' : 'text-[#F8FAFC]'
+                    }`}
+                  >
+                    {row.amount > 0 ? `+${row.amount}` : row.amount} Coin
+                  </span>
+                </div>
+                <div className="text-xs text-[#94A3B8]">{row.description}</div>
+                <div className="flex items-center justify-between pt-1 text-[11px] text-[#64748B]">
+                  <span className="tabular-nums">{row.date}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded font-semibold ${
+                      row.coinBucket === 'Bonus'
+                        ? 'bg-[#F5B841]/15 text-[#F5B841]'
+                        : 'bg-[#1F1F2E] text-[#F8FAFC]'
+                    }`}
+                  >
+                    {row.coinBucket}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[rgba(255,255,255,0.08)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#08080C]/50">
@@ -376,7 +406,41 @@ export const ProfilePage: React.FC = () => {
               </h3>
               <span className="text-xs text-[#64748B] tabular-nums">{invoices.length} Kayıt</span>
             </div>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-[rgba(255,255,255,0.06)]">
+              {invoices.map((inv) => (
+                <div key={inv.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#F8FAFC] tabular-nums">
+                      {inv.id}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#10B981]/15 text-[#10B981]">
+                      {inv.status}
+                    </span>
+                  </div>
+                  <div className="text-xs font-medium text-[#F8FAFC]">{inv.itemName}</div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[11px] text-[#64748B] tabular-nums">{inv.date}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#F8FAFC] tabular-nums">
+                        ₺{inv.amountTry.toFixed(2).replace('.', ',')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          showToast(`${inv.id} numaralı demo makbuz indirildi.`, 'info')
+                        }
+                        className="h-8 px-2.5 rounded-lg bg-[#171721] text-xs font-medium text-[#94A3B8] border border-[rgba(255,255,255,0.08)] inline-flex items-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                        PDF
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[rgba(255,255,255,0.08)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#08080C]/50">

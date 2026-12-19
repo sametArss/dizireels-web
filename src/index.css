@@ -22,11 +22,13 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: 'Inter', system-ui, sans-serif;
     scroll-behavior: smooth;
+    overflow-x: hidden;
   }
 
   h1,

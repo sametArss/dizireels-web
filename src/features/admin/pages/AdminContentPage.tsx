@@ -59,7 +59,65 @@ export const AdminContentPage: React.FC = () => {
       </div>
 
       <div className="rounded-2xl bg-[#111118] border border-[rgba(255,255,255,0.08)] overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-[rgba(255,255,255,0.06)]">
+          {filtered.map((d) => {
+            const status: PublishStatus = dramaPublishStatus[d.slug] || 'Yayında'
+            return (
+              <div key={d.id} className="p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={d.posterUrl}
+                    alt={d.title}
+                    className="w-10 h-14 rounded-md object-cover bg-[#171721] shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm text-[#F8FAFC] truncate">{d.title}</div>
+                    <div className="text-xs text-[#64748B] truncate">
+                      {d.totalEpisodes} Bölüm · {d.views} İzlenme
+                    </div>
+                  </div>
+                  <Link
+                    to={`/dizi/${d.slug}`}
+                    className="w-9 h-9 rounded-lg bg-[#171721] text-[#94A3B8] flex items-center justify-center shrink-0"
+                    aria-label="Önizle"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-1 rounded text-[11px] font-semibold bg-[#171721] text-[#F5B841]">
+                      {d.accessModel}
+                    </span>
+                    {d.contentType === 'AiGenerated' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold bg-[#8B5CF6]/20 text-[#C4B5FD]">
+                        <Sparkles className="w-3 h-3" />
+                        AiGenerated
+                      </span>
+                    )}
+                  </div>
+
+                  <select
+                    value={status}
+                    onChange={(e) =>
+                      setDramaPublishStatus(d.slug, e.target.value as PublishStatus)
+                    }
+                    className="h-9 px-2.5 rounded-lg text-xs font-semibold bg-[#171721] text-[#F8FAFC] border border-[rgba(255,255,255,0.12)]"
+                  >
+                    <option value="Yayında">Yayında</option>
+                    <option value="Taslak">Taslak</option>
+                    <option value="Arşiv">Arşiv</option>
+                  </select>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[rgba(255,255,255,0.08)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#08080C]/50">

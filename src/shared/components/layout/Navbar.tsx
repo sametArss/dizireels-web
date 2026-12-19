@@ -8,8 +8,6 @@ import {
   LogOut,
   Bookmark,
   History,
-  Menu,
-  X,
   ShieldCheck,
   Receipt,
   Bell,
@@ -37,7 +35,6 @@ export const Navbar: React.FC = () => {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-medium transition-colors duration-200 ${
@@ -45,12 +42,13 @@ export const Navbar: React.FC = () => {
     }`
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-[#08080C]/80 backdrop-blur-md border-b border-[rgba(255,255,255,0.08)]">
-      <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        {/* Left: Logo + Nav */}
-        <div className="flex items-center gap-8">
+    <header className="fixed top-0 inset-x-0 z-40 h-16 bg-[#08080C]/85 backdrop-blur-md border-b border-[rgba(255,255,255,0.08)]">
+      <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Left: Logo + Desktop Nav */}
+        <div className="flex items-center gap-6 lg:gap-8 min-w-0">
           <Link to="/" className="flex items-center shrink-0">
-            <BrandLogo size="md" />
+            <BrandLogo size="sm" className="sm:hidden" />
+            <BrandLogo size="md" className="hidden sm:inline-flex" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-6">
@@ -75,32 +73,34 @@ export const Navbar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Center: Command Palette Search Trigger */}
+        {/* Center: Command Palette Search Trigger (Tablet & Desktop) */}
         <button
           type="button"
           onClick={() => setSearchModalOpen(true)}
           className="hidden md:flex items-center justify-between flex-1 max-w-md h-10 px-3.5 rounded-lg bg-[#111118] hover:bg-[#171721] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.18)] text-sm text-[#64748B] transition-colors"
         >
           <span className="inline-flex items-center gap-2.5 truncate">
-            <Search className="w-4 h-4 text-[#64748B]" />
-            <span>Dizi, tür veya oyuncu ara...</span>
+            <Search className="w-4 h-4 text-[#64748B] shrink-0" />
+            <span className="truncate">Dizi, tür veya oyuncu ara...</span>
           </span>
           <kbd className="px-1.5 py-0.5 text-[11px] font-medium text-[#64748B] bg-[#171721] border border-[rgba(255,255,255,0.08)] rounded shrink-0">
             Ctrl+K
           </kbd>
         </button>
 
-        {/* Right: Turu Başlat, Search Icon (mobile), Notifications, Coin Wallet, User */}
-        <div className="flex items-center gap-2.5">
+        {/* Right: Clean Mobile Actions (Search, Bell, Coin, Tour) + Desktop User Menu */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Guided Tour Trigger */}
           <button
             type="button"
             onClick={startTour}
-            className={`relative h-9 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-all ${
+            className={`relative h-10 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all ${
               tourActive
                 ? 'bg-[#FF2E54]/20 text-[#FF2E54] border-[#FF2E54]/50'
                 : 'bg-[#171721] hover:bg-[#1F1F2E] text-[#F8FAFC] border-[#FF2E54]/40 hover:border-[#FF2E54]/70'
             }`}
             title="12 Adımlık İnteraktif Sistem Turunu Başlat"
+            aria-label="Turu Başlat"
           >
             {!tourActive && (
               <span className="relative flex h-2 w-2 shrink-0">
@@ -108,20 +108,21 @@ export const Navbar: React.FC = () => {
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF2E54]" />
               </span>
             )}
-            <Compass className="w-3.5 h-3.5 text-[#FF2E54] shrink-0" />
+            <Compass className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FF2E54] shrink-0" />
             <span className="hidden sm:inline">Turu Başlat</span>
           </button>
 
+          {/* Mobile Search Icon (44px touch target feel) */}
           <button
             type="button"
             onClick={() => setSearchModalOpen(true)}
-            className="md:hidden p-2 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#171721]"
+            className="md:hidden w-10 h-10 rounded-lg bg-[#171721] border border-[rgba(255,255,255,0.08)] text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-center"
             aria-label="Hızlı Arama"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-4 h-4" />
           </button>
 
-          {/* Notification Bell Dropdown */}
+          {/* Notification Bell */}
           {role !== 'guest' && (
             <div className="relative">
               <button
@@ -130,7 +131,7 @@ export const Navbar: React.FC = () => {
                   setNotifOpen((o) => !o)
                   setMenuOpen(false)
                 }}
-                className="relative w-9 h-9 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+                className="relative w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
                 aria-label="Bildirimler"
               >
                 <Bell className="w-4 h-4" />
@@ -143,11 +144,8 @@ export const Navbar: React.FC = () => {
 
               {notifOpen && (
                 <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setNotifOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#111118] border border-[rgba(255,255,255,0.12)] rounded-2xl shadow-2xl overflow-hidden z-50">
+                  <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} />
+                  <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] sm:w-96 max-w-sm bg-[#111118] border border-[rgba(255,255,255,0.12)] rounded-2xl shadow-2xl overflow-hidden z-50">
                     <div className="px-4 py-3 border-b border-[rgba(255,255,255,0.08)] flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
                         Bildirimler
@@ -209,31 +207,31 @@ export const Navbar: React.FC = () => {
             </div>
           )}
 
-          {/* Coin Wallet */}
+          {/* Coin Wallet Badge */}
           {role !== 'guest' && (
             <Link
               to="/magaza"
-              className="flex items-center gap-2 h-9 px-3 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(245,184,65,0.35)] transition-colors"
+              className="flex items-center gap-1.5 h-10 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(245,184,65,0.35)] transition-colors"
               title="Coin Cüzdanı"
             >
-              <Coins className="w-4 h-4 text-[#F5B841]" />
-              <span className="text-sm font-semibold text-[#F8FAFC] tabular-nums">
+              <Coins className="w-4 h-4 text-[#F5B841] shrink-0" />
+              <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] tabular-nums">
                 {totalCoins}{' '}
                 <span className="text-[#94A3B8] font-normal hidden sm:inline">Coin</span>
               </span>
             </Link>
           )}
 
-          {/* User Menu or Login */}
+          {/* Desktop/Tablet User Menu or Login (on mobile, Profil tab handles account; Guest still sees compact Giriş) */}
           {role === 'guest' ? (
             <Link
               to="/giris"
-              className="h-9 px-4 rounded-lg bg-[#FF2E54] hover:bg-[#E11D48] text-white text-sm font-semibold inline-flex items-center transition-colors"
+              className="h-10 sm:h-9 px-3 sm:px-4 rounded-lg bg-[#FF2E54] hover:bg-[#E11D48] text-white text-xs sm:text-sm font-semibold inline-flex items-center transition-colors"
             >
               Giriş Yap
             </Link>
           ) : (
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -251,7 +249,7 @@ export const Navbar: React.FC = () => {
                 >
                   {user?.avatarInitials}
                 </div>
-                <span className="text-sm font-medium text-[#F8FAFC] hidden sm:inline max-w-[110px] truncate">
+                <span className="text-sm font-medium text-[#F8FAFC] max-w-[110px] truncate">
                   {role === 'vip'
                     ? 'VIP Üye'
                     : role === 'admin'
@@ -352,61 +350,8 @@ export const Navbar: React.FC = () => {
               )}
             </div>
           )}
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen((o) => !o)}
-            className="lg:hidden p-2 rounded-lg text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#171721]"
-            aria-label="Menüyü aç"
-          >
-            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
         </div>
       </div>
-
-      {/* Mobile Drawer */}
-      {mobileNavOpen && (
-        <div className="lg:hidden bg-[#111118] border-b border-[rgba(255,255,255,0.08)] px-4 py-4 space-y-2">
-          <div className="flex flex-col gap-1">
-            <Link
-              to="/"
-              onClick={() => setMobileNavOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#F8FAFC] hover:bg-[#1F1F2E]"
-            >
-              Keşfet
-            </Link>
-            <Link
-              to="/kesfet"
-              onClick={() => setMobileNavOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-[#1F1F2E]"
-            >
-              Kategoriler
-            </Link>
-            <Link
-              to="/profil?tab=favorites"
-              onClick={() => setMobileNavOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-[#1F1F2E]"
-            >
-              Listem
-            </Link>
-            <Link
-              to="/magaza"
-              onClick={() => setMobileNavOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#F5B841] hover:bg-[#1F1F2E]"
-            >
-              VIP &amp; Coin Mağazası
-            </Link>
-            <Link
-              to="/destek"
-              onClick={() => setMobileNavOpen(false)}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-[#1F1F2E]"
-            >
-              Yardım &amp; SSS
-            </Link>
-          </div>
-        </div>
-      )}
     </header>
   )
 }

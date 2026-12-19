@@ -86,7 +86,7 @@ export const CatalogPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative w-full md:w-72">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -94,7 +94,7 @@ export const CatalogPage: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Başlık, oyuncu veya konu..."
-              className="w-full h-10 pl-10 pr-8 rounded-lg bg-[#111118] border border-[rgba(255,255,255,0.08)] focus:border-[rgba(255,255,255,0.22)] text-sm text-[#F8FAFC] placeholder:text-[#64748B] outline-none"
+              className="w-full h-11 pl-10 pr-8 rounded-lg bg-[#111118] border border-[rgba(255,255,255,0.08)] focus:border-[rgba(255,255,255,0.22)] text-sm text-[#F8FAFC] placeholder:text-[#64748B] outline-none"
             />
             {query && (
               <button
@@ -110,7 +110,7 @@ export const CatalogPage: React.FC = () => {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="h-10 px-3 rounded-lg bg-[#111118] border border-[rgba(255,255,255,0.08)] text-sm text-[#F8FAFC] outline-none focus:border-[rgba(255,255,255,0.22)]"
+            className="h-11 px-3 rounded-lg bg-[#111118] border border-[rgba(255,255,255,0.08)] text-sm text-[#F8FAFC] outline-none focus:border-[rgba(255,255,255,0.22)]"
             aria-label="Sıralama"
           >
             <option value="popular">En Popüler</option>
@@ -235,7 +235,7 @@ export const CatalogPage: React.FC = () => {
           onAction={resetFilters}
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 lg:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
           {results.map((drama) => (
             <DramaCard key={drama.id} drama={drama} />
           ))}

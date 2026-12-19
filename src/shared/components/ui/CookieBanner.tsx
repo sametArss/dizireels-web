@@ -51,9 +51,9 @@ export const CookieBanner: React.FC = () => {
 
   return (
     <>
-      {/* Minimal Bottom-Left Bar (does not collide with bottom-right DemoBar) */}
+      {/* Minimal Bottom-Left Bar (never collides with MobileBottomNav or DemoBar) */}
       {visible && !prefsOpen && (
-        <div className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40">
+        <div className="fixed bottom-20 left-3 right-16 md:bottom-4 md:left-4 md:right-auto md:max-w-lg z-40">
           <div className="p-4 rounded-2xl bg-[#111118]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.14)] shadow-2xl space-y-3">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-[#171721] border border-[rgba(255,255,255,0.08)] flex items-center justify-center shrink-0 mt-0.5">

@@ -83,9 +83,41 @@ export const AdminSalesPage: React.FC = () => {
         </span>
       </div>
 
-      {/* Audit Log Table */}
+      {/* Audit Log: Mobile Cards (< md) + Desktop Table (md+) */}
       <div className="rounded-2xl bg-[#111118] border border-[rgba(255,255,255,0.08)] overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-[rgba(255,255,255,0.06)]">
+          {adminAuditLog.map((row) => (
+            <div key={row.id} className="p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-semibold text-[#F8FAFC] tabular-nums">
+                  {row.id}
+                </span>
+                <span className="text-[11px] text-[#64748B] tabular-nums">{row.date}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[#F8FAFC] truncate">{row.userEmail}</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#171721] text-[#F5B841] shrink-0">
+                  {row.actionType}
+                </span>
+              </div>
+              <p className="text-xs text-[#94A3B8] leading-relaxed">{row.reason}</p>
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <span className="text-[#64748B] truncate">{row.operator}</span>
+                <span className="font-bold text-[#F8FAFC] tabular-nums shrink-0">
+                  {row.amountTry !== undefined
+                    ? `${row.amountTry < 0 ? '-' : ''}₺${Math.abs(row.amountTry)
+                        .toFixed(2)
+                        .replace('.', ',')}`
+                    : row.coinDelta !== undefined
+                    ? `+${row.coinDelta} ${row.coinBucket} Coin`
+                    : ''}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[rgba(255,255,255,0.08)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] bg-[#08080C]/50">

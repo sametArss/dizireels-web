@@ -206,7 +206,7 @@ export const GuidedTour: React.FC = () => {
 
   return (
     <div
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[95] w-[calc(100vw-1.5rem)] max-w-[620px]"
+      className="fixed top-[70px] inset-x-3 md:top-auto md:bottom-5 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 z-[95] md:w-[620px]"
       role="dialog"
       aria-label="DiziReels Sistem Turu"
     >

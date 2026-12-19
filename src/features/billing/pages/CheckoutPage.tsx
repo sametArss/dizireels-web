@@ -9,6 +9,7 @@ import {
   Info,
   Lock,
   AlertTriangle,
+  ChevronDown,
 } from 'lucide-react'
 import { COIN_PACKAGES, VIP_PLANS } from '../../catalog/data/mockDramas'
 import { useApp } from '../../../shared/context/AppContext'
@@ -38,6 +39,7 @@ export const CheckoutPage: React.FC = () => {
   const [cvc, setCvc] = useState('424')
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [formError, setFormError] = useState('')
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false)
 
   const formatTry = (val: number) => `₺${val.toFixed(2).replace('.', ',')}`
 
@@ -117,6 +119,44 @@ export const CheckoutPage: React.FC = () => {
         onSubmit={handleSuccessPayment}
         className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-6 items-start"
       >
+        {/* MOBILE COLLAPSIBLE ORDER SUMMARY AT TOP (< lg) */}
+        <div className="lg:hidden rounded-2xl bg-[#111118] border border-[rgba(255,255,255,0.1)] overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setMobileSummaryOpen((o) => !o)}
+            className="w-full px-4 py-3.5 min-h-[52px] flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-semibold text-[#94A3B8]">Sipariş Özeti</span>
+              <ChevronDown
+                className={`w-4 h-4 text-[#FF2E54] transition-transform ${
+                  mobileSummaryOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </div>
+            <span className="font-display font-extrabold text-lg text-[#F8FAFC] tabular-nums shrink-0">
+              {formatTry(totalTry)}
+            </span>
+          </button>
+
+          {mobileSummaryOpen && (
+            <div className="px-4 pb-4 pt-2 border-t border-[rgba(255,255,255,0.08)] space-y-2 text-xs">
+              <div className="flex justify-between text-[#94A3B8]">
+                <span>Ürün</span>
+                <span className="text-[#F8FAFC] font-medium">{itemName}</span>
+              </div>
+              <div className="flex justify-between text-[#94A3B8]">
+                <span>Ara Toplam</span>
+                <span className="tabular-nums">{formatTry(subtotalTry)}</span>
+              </div>
+              <div className="flex justify-between text-[#94A3B8]">
+                <span>KDV (%20)</span>
+                <span className="tabular-nums">{formatTry(kdvTry)}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* LEFT COLUMN: Product Summary + Payment Form */}
         <div className="space-y-6">
           {/* Selected Plan / Package Card */}

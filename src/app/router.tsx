@@ -88,11 +88,11 @@ export const AppRoutes: React.FC = () => {
         }
       />
 
-      {/* Player Feature (Web Theater Mode) */}
+      {/* Player Feature (Web Theater Mode / Mobile 100dvh Reels) */}
       <Route
         path="/izle/:slug/:episode"
         element={
-          <MainLayout hideFooter>
+          <MainLayout hideFooter hideBottomNav>
             <WatchPage />
           </MainLayout>
         }
