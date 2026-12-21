@@ -23,6 +23,9 @@ import {
   Keyboard,
   ListVideo,
   X,
+  FastForward,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react'
 import { generateEpisodes, MOCK_DRAMAS } from '../../catalog/data/mockDramas'
 import { useApp } from '../../../shared/context/AppContext'
@@ -71,8 +74,173 @@ export const WatchPage: React.FC = () => {
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [mobileEpisodesOpen, setMobileEpisodesOpen] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
+  const [hudVisible, setHudVisible] = useState(true)
+  const [heartBurst, setHeartBurst] = useState(false)
+  const [isHolding2x, setIsHolding2x] = useState(false)
+  const [show2xBadge, setShow2xBadge] = useState(false)
+  const [swipeHint, setSwipeHint] = useState<'next' | 'prev' | null>(null)
 
   const playerStageRef = useRef<HTMLDivElement>(null)
+  const hudTimerRef = useRef<number | null>(null)
+  const lastTapRef = useRef<number>(0)
+  const longPressTimerRef = useRef<number | null>(null)
+  const badge2xTimerRef = useRef<number | null>(null)
+  const longPressTriggeredRef = useRef<boolean>(false)
+  const touchStartYRef = useRef<number | null>(null)
+  const didSwipeRef = useRef<boolean>(false)
+
+  const unlocked = drama
+    ? isEpisodeUnlocked(drama.slug, currentEp.number, drama.freeEpisodes)
+    : false
+
+  const resetHudTimer = () => {
+    setHudVisible(true)
+    if (hudTimerRef.current) {
+      window.clearTimeout(hudTimerRef.current)
+      hudTimerRef.current = null
+    }
+    if (isPlaying && unlocked && !mobileEpisodesOpen && !shortcutsOpen) {
+      hudTimerRef.current = window.setTimeout(() => {
+        setHudVisible(false)
+      }, 3500)
+    }
+  }
+
+  // Auto-hide HUD after 3.5s while playing; keep visible when paused or drawers open
+  useEffect(() => {
+    if (!unlocked || !isPlaying || mobileEpisodesOpen || shortcutsOpen) {
+      setHudVisible(true)
+      if (hudTimerRef.current) {
+        window.clearTimeout(hudTimerRef.current)
+        hudTimerRef.current = null
+      }
+      return
+    }
+    hudTimerRef.current = window.setTimeout(() => {
+      setHudVisible(false)
+    }, 3500)
+    return () => {
+      if (hudTimerRef.current) window.clearTimeout(hudTimerRef.current)
+    }
+  }, [isPlaying, unlocked, mobileEpisodesOpen, shortcutsOpen, episodeNumber])
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      window.clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+    if (badge2xTimerRef.current) {
+      window.clearTimeout(badge2xTimerRef.current)
+      badge2xTimerRef.current = null
+    }
+    setIsHolding2x(false)
+    setShow2xBadge(false)
+  }
+
+  // Safety release if pointer/touch ends outside the player on mobile
+  useEffect(() => {
+    if (!isHolding2x) return
+    const release = () => clearLongPress()
+    window.addEventListener('pointerup', release)
+    window.addEventListener('touchend', release)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('touchend', release)
+      window.removeEventListener('blur', release)
+    }
+  }, [isHolding2x])
+
+  const handleStagePointerDown = () => {
+    if (!unlocked) return
+    longPressTriggeredRef.current = false
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true
+      setIsHolding2x(true)
+      setShow2xBadge(true)
+      setIsPlaying(true)
+      // Hide badge after 1.4s so it never stays on screen while holding
+      badge2xTimerRef.current = window.setTimeout(() => {
+        setShow2xBadge(false)
+      }, 1400)
+    }, 380)
+  }
+
+  const handleStagePointerUp = () => {
+    clearLongPress()
+  }
+
+  const handleStageTouchStart = (e: React.TouchEvent) => {
+    touchStartYRef.current = e.touches[0].clientY
+    didSwipeRef.current = false
+  }
+
+  const handleStageTouchMove = (e: React.TouchEvent) => {
+    if (touchStartYRef.current === null || !drama) return
+    const deltaY = e.touches[0].clientY - touchStartYRef.current
+    if (Math.abs(deltaY) > 14) {
+      // Cancel long-press if user is swiping
+      clearLongPress()
+    }
+    if (deltaY < -55 && currentEp.number < drama.totalEpisodes) {
+      setSwipeHint('next')
+    } else if (deltaY > 55 && currentEp.number > 1) {
+      setSwipeHint('prev')
+    } else {
+      setSwipeHint(null)
+    }
+  }
+
+  const handleStageTouchEnd = (e: React.TouchEvent) => {
+    clearLongPress()
+    if (touchStartYRef.current !== null && drama) {
+      const deltaY = e.changedTouches[0].clientY - touchStartYRef.current
+      if (deltaY < -70 && currentEp.number < drama.totalEpisodes) {
+        didSwipeRef.current = true
+        setSwipeHint(null)
+        navigate(`/izle/${drama.slug}/${currentEp.number + 1}`)
+      } else if (deltaY > 70 && currentEp.number > 1) {
+        didSwipeRef.current = true
+        setSwipeHint(null)
+        navigate(`/izle/${drama.slug}/${currentEp.number - 1}`)
+      } else {
+        setSwipeHint(null)
+      }
+    }
+    touchStartYRef.current = null
+  }
+
+  const handleStageTap = () => {
+    // Ignore click immediately after a long-press 2x release or vertical swipe
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false
+      return
+    }
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false
+      return
+    }
+
+    const now = Date.now()
+    if (now - lastTapRef.current < 280) {
+      // Double-tap -> Like + Heart burst
+      lastTapRef.current = 0
+      setLiked(true)
+      setHeartBurst(true)
+      window.setTimeout(() => setHeartBurst(false), 700)
+      resetHudTimer()
+      return
+    }
+    lastTapRef.current = now
+
+    // Single tap: if HUD is hidden, reveal it without pausing; if visible, toggle Play/Pause
+    if (!hudVisible) {
+      resetHudTimer()
+    } else {
+      setIsPlaying((p) => !p)
+      resetHudTimer()
+    }
+  }
 
   useEffect(() => {
     const onFsChange = () => {
@@ -83,10 +251,6 @@ export const WatchPage: React.FC = () => {
     document.addEventListener('fullscreenchange', onFsChange)
     return () => document.removeEventListener('fullscreenchange', onFsChange)
   }, [])
-
-  const unlocked = drama
-    ? isEpisodeUnlocked(drama.slug, currentEp.number, drama.freeEpisodes)
-    : false
 
   useEffect(() => {
     setCurrentSec(0)
@@ -132,7 +296,7 @@ export const WatchPage: React.FC = () => {
 
   useEffect(() => {
     if (!drama || !unlocked || !isPlaying) return
-    const speed = SPEEDS[speedIndex]
+    const speed = isHolding2x ? 2 : SPEEDS[speedIndex]
     const timer = window.setInterval(() => {
       setCurrentSec((prev) => {
         const next = prev + 1
@@ -144,7 +308,7 @@ export const WatchPage: React.FC = () => {
       })
     }, 1000 / speed)
     return () => window.clearInterval(timer)
-  }, [drama, unlocked, isPlaying, speedIndex, currentEp?.durationSeconds])
+  }, [drama, unlocked, isPlaying, speedIndex, isHolding2x, currentEp?.durationSeconds])
 
   useEffect(() => {
     if (!drama || !unlocked || currentSec === 0) return
@@ -306,6 +470,7 @@ export const WatchPage: React.FC = () => {
           }`}
         >
           <div
+            onMouseMove={resetHudTimer}
             className={`relative overflow-hidden bg-[#111118] shadow-2xl select-none ${
               isExpanded
                 ? 'w-full h-full lg:w-auto lg:h-[96dvh] lg:aspect-[9/16] lg:rounded-xl'
@@ -318,19 +483,33 @@ export const WatchPage: React.FC = () => {
               alt={currentEp.title}
               className={`w-full h-full object-cover transition-transform duration-700 ${
                 unlocked && isPlaying ? 'scale-105' : 'scale-100'
-              } ${!unlocked ? 'blur-md brightness-50' : 'brightness-90'}`}
+              } ${!unlocked ? 'blur-md brightness-50' : 'brightness-95'}`}
             />
 
-            {/* Vignettes */}
-            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none" />
-            <div className="absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/95 via-black/65 to-transparent pointer-events-none" />
+            {/* Vignettes (fade out when HUD hides for pure cinema) */}
+            <div
+              className={`absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-none transition-opacity duration-300 ${
+                hudVisible || !unlocked ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+            <div
+              className={`absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-black/95 via-black/65 to-transparent pointer-events-none transition-opacity duration-300 ${
+                hudVisible || !unlocked ? 'opacity-100' : 'opacity-25'
+              }`}
+            />
 
-            {/* Top Overlay inside Player (Mobile back button + title, Desktop title) */}
-            <div className="absolute top-3 left-3 right-3 lg:top-3.5 lg:left-3.5 lg:right-3.5 flex items-center justify-between gap-2 z-10">
+            {/* Top Overlay inside Player (auto-hides smoothly after 3.5s) */}
+            <div
+              className={`absolute top-3 left-3 right-3 lg:top-3.5 lg:left-3.5 lg:right-3.5 flex items-center justify-between gap-2 z-10 transition-all duration-300 ${
+                hudVisible || !unlocked
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 -translate-y-2 pointer-events-none'
+              }`}
+            >
               <div className="flex items-center gap-2 min-w-0">
                 <Link
                   to={`/dizi/${drama.slug}`}
-                  className="lg:hidden w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shrink-0"
+                  className="lg:hidden w-9 h-9 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white flex items-center justify-center shrink-0"
                   aria-label="Geri dön"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -347,14 +526,47 @@ export const WatchPage: React.FC = () => {
 
               <div className="flex items-center gap-1.5 shrink-0">
                 {drama.contentType === 'AiGenerated' && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#8B5CF6]/90 text-white">
+                  <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-[#8B5CF6]/90 text-white">
                     <Sparkles className="w-2.5 h-2.5" />
                     AI
                   </span>
                 )}
-                <span className="lg:hidden px-2 py-1 rounded-md bg-black/50 backdrop-blur-md text-[11px] font-semibold text-white tabular-nums">
-                  {currentEp.number}/{drama.totalEpisodes}
-                </span>
+
+                {/* Mobile Top-Right Sleek Controls (CC, Speed, Expand) — frees up the right video edge! */}
+                {unlocked && (
+                  <div className="flex lg:hidden items-center gap-1 bg-black/45 backdrop-blur-md border border-white/12 rounded-full p-1">
+                    <button
+                      type="button"
+                      onClick={() => setSubtitlesOn((s) => !s)}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                        subtitlesOn ? 'bg-[#FF2E54] text-white' : 'text-white/75'
+                      }`}
+                      aria-label="Altyazı"
+                    >
+                      <Subtitles className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSpeedIndex((i) => (i + 1) % SPEEDS.length)}
+                      className="h-8 px-2 rounded-full text-[11px] font-bold text-white tabular-nums"
+                      aria-label="Oynatma hızı"
+                    >
+                      {SPEEDS[speedIndex]}x
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleFullscreen}
+                      className="w-8 h-8 rounded-full text-white flex items-center justify-center"
+                      aria-label={isExpanded ? 'Küçült' : 'Tam Ekran Büyüt'}
+                    >
+                      {isExpanded ? (
+                        <Minimize2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <Maximize2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -367,12 +579,19 @@ export const WatchPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Center Play/Pause Tap Area */}
+                {/* Center Play/Pause + Wake HUD + Double-Tap Like + Long-Press 2x + Vertical Swipe */}
                 <button
                   type="button"
-                  onClick={() => setIsPlaying((p) => !p)}
-                  className="absolute inset-0 flex items-center justify-center"
-                  aria-label={isPlaying ? 'Duraklat' : 'Oynat'}
+                  onClick={handleStageTap}
+                  onPointerDown={handleStagePointerDown}
+                  onPointerUp={handleStagePointerUp}
+                  onPointerCancel={clearLongPress}
+                  onPointerLeave={clearLongPress}
+                  onTouchStart={handleStageTouchStart}
+                  onTouchMove={handleStageTouchMove}
+                  onTouchEnd={handleStageTouchEnd}
+                  className="absolute inset-0 flex items-center justify-center touch-none"
+                  aria-label={hudVisible ? (isPlaying ? 'Duraklat' : 'Oynat') : 'Kontrolleri göster'}
                 >
                   {!isPlaying && (
                     <div className="w-16 h-16 rounded-full bg-[#FF2E54]/90 text-white flex items-center justify-center shadow-2xl">
@@ -381,112 +600,191 @@ export const WatchPage: React.FC = () => {
                   )}
                 </button>
 
-                {/* MOBILE RIGHT-BOTTOM REELS VERTICAL ACTION RAIL (< lg) */}
-                <div className="lg:hidden absolute right-3 bottom-24 z-20 flex flex-col items-center gap-3">
+                {/* Brief 1.4s Long-Press 2x Speed Indicator Pill */}
+                <AnimatePresence>
+                  {show2xBadge && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8, scale: 0.92 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.92 }}
+                      transition={{ duration: 0.16 }}
+                      className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-[#F5B841]/50 text-xs font-bold text-[#F5B841] shadow-xl"
+                    >
+                      <FastForward className="w-3.5 h-3.5 fill-[#F5B841]" />
+                      <span>2x Hızlı Oynatılıyor</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Vertical Swipe Next/Prev Episode Indicator */}
+                <AnimatePresence>
+                  {swipeHint && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.15 }}
+                      className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex justify-center"
+                    >
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111118]/90 backdrop-blur-md border border-[#FF2E54]/60 text-xs font-bold text-white shadow-2xl">
+                        {swipeHint === 'next' ? (
+                          <>
+                            <ChevronUp className="w-4 h-4 text-[#FF2E54]" />
+                            <span>Sonraki Bölüm ({currentEp.number + 1}. Bölüm)</span>
+                          </>
+                        ) : (
+                          <>
+                            <ChevronDown className="w-4 h-4 text-[#F5B841]" />
+                            <span>Önceki Bölüm ({currentEp.number - 1}. Bölüm)</span>
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Double-Tap Heart Burst Animation */}
+                <AnimatePresence>
+                  {heartBurst && (
+                    <motion.div
+                      initial={{ scale: 0.4, opacity: 0 }}
+                      animate={{ scale: 1.25, opacity: 1 }}
+                      exit={{ scale: 1.6, opacity: 0 }}
+                      transition={{ duration: 0.45, ease: 'easeOut' }}
+                      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+                    >
+                      <Heart className="w-20 h-20 text-[#FF2E54] fill-[#FF2E54] drop-shadow-[0_0_24px_rgba(255,46,84,0.85)]" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* MOBILE SLEEK COMPACT SOCIAL GLASS CAPSULE (auto-hides smoothly after 3.5s!) */}
+                <div
+                  onClick={resetHudTimer}
+                  className={`lg:hidden absolute right-3 bottom-32 z-20 flex flex-col items-center gap-3.5 py-3 px-2 rounded-full bg-black/35 backdrop-blur-md border border-white/12 shadow-2xl transition-all duration-300 ${
+                    hudVisible
+                      ? 'opacity-100 translate-x-0'
+                      : 'opacity-0 translate-x-4 pointer-events-none'
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => {
                       setLiked((l) => !l)
                       showToast(!liked ? 'Bölüm beğenildi.' : 'Beğeni kaldırıldı.', 'info')
                     }}
-                    className="flex flex-col items-center gap-1"
+                    className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
+                    aria-label="Beğen"
                   >
-                    <span
-                      className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center ${
-                        liked
-                          ? 'bg-[#FF2E54] border-[#FF2E54] text-white'
-                          : 'bg-black/50 border-white/15 text-white'
+                    <Heart
+                      className={`w-5 h-5 transition-colors ${
+                        liked ? 'text-[#FF2E54] fill-[#FF2E54]' : 'text-white'
                       }`}
-                    >
-                      <Heart className={`w-5 h-5 ${liked ? 'fill-white' : ''}`} />
+                    />
+                    <span className="text-[10px] font-semibold text-white/90 tabular-nums">
+                      {liked ? '24.9B' : '24.8B'}
                     </span>
-                    <span className="text-[10px] font-semibold text-white drop-shadow">Beğen</span>
                   </button>
+
+                  <div className="w-4 h-px bg-white/15" />
 
                   <button
                     type="button"
                     onClick={() => toggleFavorite(drama.slug)}
-                    className="flex flex-col items-center gap-1"
+                    className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
+                    aria-label={isFav ? 'Listemde' : 'Listeme Ekle'}
                   >
-                    <span
-                      className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center ${
-                        isFav
-                          ? 'bg-white border-white text-[#08080C]'
-                          : 'bg-black/50 border-white/15 text-white'
-                      }`}
-                    >
-                      {isFav ? <Check className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
+                    {isFav ? (
+                      <Check className="w-5 h-5 text-[#F5B841]" />
+                    ) : (
+                      <Bookmark className="w-5 h-5 text-white" />
+                    )}
+                    <span className="text-[10px] font-semibold text-white/90">
+                      {isFav ? 'Kayıtlı' : 'Listem'}
                     </span>
-                    <span className="text-[10px] font-semibold text-white drop-shadow">Listem</span>
                   </button>
+
+                  <div className="w-4 h-px bg-white/15" />
 
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="flex flex-col items-center gap-1"
+                    className="flex flex-col items-center gap-0.5 active:scale-90 transition-transform"
+                    aria-label="Paylaş"
                   >
-                    <span className="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white flex items-center justify-center">
-                      <Share2 className="w-5 h-5" />
-                    </span>
-                    <span className="text-[10px] font-semibold text-white drop-shadow">Paylaş</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSubtitlesOn((s) => !s)}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <span
-                      className={`w-11 h-11 rounded-full backdrop-blur-md border flex items-center justify-center ${
-                        subtitlesOn
-                          ? 'bg-[#FF2E54]/25 border-[#FF2E54] text-white'
-                          : 'bg-black/50 border-white/15 text-white/80'
-                      }`}
-                    >
-                      <Subtitles className="w-5 h-5" />
-                    </span>
-                    <span className="text-[10px] font-semibold text-white drop-shadow">
-                      Altyazı
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSpeedIndex((i) => (i + 1) % SPEEDS.length)}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <span className="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-white text-xs font-bold tabular-nums flex items-center justify-center">
-                      {SPEEDS[speedIndex]}x
-                    </span>
-                    <span className="text-[10px] font-semibold text-white drop-shadow">Hız</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setMobileEpisodesOpen(true)}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <span className="w-11 h-11 rounded-full bg-[#FF2E54] border border-[#FF2E54] text-white flex items-center justify-center shadow-lg">
-                      <ListVideo className="w-5 h-5" />
-                    </span>
-                    <span className="text-[10px] font-bold text-white drop-shadow">Bölümler</span>
+                    <Share2 className="w-5 h-5 text-white" />
+                    <span className="text-[10px] font-semibold text-white/90">Paylaş</span>
                   </button>
                 </div>
 
-                {/* Turkish Subtitles Preview */}
+                {/* Turkish Subtitles Preview (lowers gracefully when HUD hides) */}
                 {subtitlesOn && (
-                  <div className="absolute bottom-24 lg:bottom-20 left-4 right-16 lg:right-4 text-center pointer-events-none z-10">
+                  <div
+                    className={`absolute left-4 right-4 text-center pointer-events-none z-10 transition-all duration-300 ${
+                      hudVisible ? 'bottom-32 lg:bottom-20 right-16 lg:right-4' : 'bottom-6'
+                    }`}
+                  >
                     <span className="inline-block px-3 py-1.5 rounded-lg bg-black/75 text-white text-xs sm:text-sm font-medium leading-snug backdrop-blur-sm">
                       {subtitleText}
                     </span>
                   </div>
                 )}
 
-                {/* Bottom Controls & Slim Timeline */}
+                {/* Minimal 2px progress line when HUD is hidden */}
+                {!hudVisible && (
+                  <div className="absolute bottom-0 inset-x-0 h-[2.5px] bg-white/15 z-10 pointer-events-none">
+                    <div
+                      className="h-full bg-[#FF2E54] transition-all duration-200"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                )}
+
+                {/* Bottom Controls & Slim Timeline (auto-hides smoothly after 3.5s) */}
                 <div
-                  className="absolute bottom-0 inset-x-0 p-3.5 space-y-2.5 z-10"
+                  onClick={resetHudTimer}
+                  className={`absolute bottom-0 inset-x-0 p-3.5 space-y-2.5 z-10 transition-all duration-300 ${
+                    hudVisible
+                      ? 'opacity-100 translate-y-0'
+                      : 'opacity-0 translate-y-3 pointer-events-none'
+                  }`}
                   style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom))' }}
                 >
+                  {/* Mobile Sleek Episodes Pill + Prev/Next Row */}
+                  <div className="flex lg:hidden items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setMobileEpisodesOpen(true)}
+                      className="h-9 px-3.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                    >
+                      <ListVideo className="w-3.5 h-3.5 text-[#FF2E54]" />
+                      <span>Bölümler</span>
+                      <span className="text-white/60 tabular-nums">
+                        {currentEp.number}/{drama.totalEpisodes}
+                      </span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={currentEp.number <= 1}
+                        onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number - 1}`)}
+                        className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/12 text-white disabled:opacity-35 flex items-center justify-center"
+                        aria-label="Önceki bölüm"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={currentEp.number >= drama.totalEpisodes}
+                        onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number + 1}`)}
+                        className="w-9 h-9 rounded-full bg-white/10 backdrop-blur-md border border-white/12 text-white disabled:opacity-35 flex items-center justify-center"
+                        aria-label="Sonraki bölüm"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
                   {/* Slim Progress Bar */}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-medium text-white/80 tabular-nums w-9">
@@ -546,38 +844,10 @@ export const WatchPage: React.FC = () => {
                       </button>
                     </div>
 
-                    {/* Mobile Prev/Next Episode + Fullscreen/Expand Controls */}
-                    <div className="flex lg:hidden items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={currentEp.number <= 1}
-                        onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number - 1}`)}
-                        className="h-9 px-2.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" /> Önceki
-                      </button>
-                      <button
-                        type="button"
-                        disabled={currentEp.number >= drama.totalEpisodes}
-                        onClick={() => navigate(`/izle/${drama.slug}/${currentEp.number + 1}`)}
-                        className="h-9 px-2.5 rounded-lg bg-white/10 text-white text-xs font-semibold disabled:opacity-35 inline-flex items-center gap-1"
-                      >
-                        Sonraki <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleFullscreen}
-                        className="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center"
-                        title={isExpanded ? 'Küçült' : 'Tam Ekran Büyüt'}
-                        aria-label={isExpanded ? 'Küçült' : 'Tam Ekran Büyüt'}
-                      >
-                        {isExpanded ? (
-                          <Minimize2 className="w-4 h-4" />
-                        ) : (
-                          <Maximize2 className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
+                    {/* Mobile Play/Mute compact status */}
+                    <span className="lg:hidden text-[11px] font-medium text-white/60">
+                      {isPlaying ? 'Oynatılıyor' : 'Duraklatıldı'}
+                    </span>
 
                     {/* Desktop Speed + Fullscreen */}
                     <div className="hidden lg:flex items-center gap-1.5">
