@@ -160,3 +160,71 @@
   transform-origin: left center;
   animation: preloader-bar 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* Vibrant Cinema ambient surface & glossy sheen */
+.vibrant-spotlight {
+  background: radial-gradient(
+      680px circle at 18% 12%,
+      rgba(255, 46, 84, 0.16),
+      transparent 60%
+    ),
+    radial-gradient(
+      520px circle at 88% 18%,
+      rgba(139, 92, 246, 0.14),
+      transparent 58%
+    ),
+    radial-gradient(
+      480px circle at 55% 88%,
+      rgba(245, 184, 65, 0.08),
+      transparent 60%
+    );
+}
+
+.specular-card {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.045) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+}
+
+@keyframes hero-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-timer {
+  transform-origin: left center;
+  animation: hero-timer 6s linear forwards;
+}
+
+/* Infinite vertical poster marquee for Auth showcase */
+@keyframes marquee-up {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes marquee-down {
+  0% {
+    transform: translateY(-50%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.animate-marquee-up {
+  animation: marquee-up 28s linear infinite;
+}
+
+.animate-marquee-down {
+  animation: marquee-down 32s linear infinite;
+}

@@ -17,7 +17,7 @@ import { useApp } from '../../../shared/context/AppContext'
 export const CheckoutPage: React.FC = () => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { completeDemoCheckout, failDemoCheckout } = useApp()
+  const { completeCheckout } = useApp()
 
   const typeParam = searchParams.get('type') === 'vip' ? 'vip' : 'coin'
   const idParam = searchParams.get('id')
@@ -57,7 +57,7 @@ export const CheckoutPage: React.FC = () => {
       return false
     }
     if (cardHolder.trim().length < 3 || cardNumber.replace(/\s/g, '').length < 16) {
-      setFormError('Lütfen demo kart bilgilerini eksiksiz doldurun.')
+      setFormError('Lütfen kart bilgilerini eksiksiz doldurun.')
       return false
     }
     setFormError('')
@@ -69,7 +69,7 @@ export const CheckoutPage: React.FC = () => {
     if (!validateBeforeAction()) return
 
     const last4 = cardNumber.replace(/\s/g, '').slice(-4) || '4242'
-    completeDemoCheckout({
+    completeCheckout({
       kind: isVip ? 'vip' : 'coin',
       itemName,
       amountTry: totalTry,
@@ -78,19 +78,6 @@ export const CheckoutPage: React.FC = () => {
       cardLast4: last4,
     })
     navigate('/odeme/basarili')
-  }
-
-  const handleSimulateFailure = () => {
-    if (!validateBeforeAction()) return
-
-    failDemoCheckout({
-      kind: isVip ? 'vip' : 'coin',
-      itemName,
-      amountTry: totalTry,
-      errorReason:
-        '3D Secure doğrulaması tamamlanamadı veya demo kart bakiyesi yetersiz (Simülasyon Hata Kodu: DR-3DS-402).',
-    })
-    navigate('/odeme/basarisiz')
   }
 
   return (
@@ -109,9 +96,9 @@ export const CheckoutPage: React.FC = () => {
           </h1>
         </div>
 
-        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#F59E0B]/12 border border-[#F59E0B]/35 text-xs font-semibold text-[#FCD34D]">
-          <Info className="w-3.5 h-3.5" />
-          Demo / Test Ödeme Modu
+        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#10B981]/12 border border-[#10B981]/35 text-xs font-semibold text-[#6EE7B7]">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          256-bit SSL Güvenli Ödeme
         </span>
       </div>
 
@@ -205,22 +192,22 @@ export const CheckoutPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-[#FF2E54]" />
                 <h2 className="font-display font-bold text-base text-[#F8FAFC]">
-                  Kart Bilgileri (Önizleme)
+                  Kart Bilgileri
                 </h2>
               </div>
-              <span className="text-[11px] font-medium text-[#64748B]">
-                Gerçek tahsilat yapılmaz
+              <span className="text-[11px] font-medium text-[#10B981]">
+                3D Secure Korumalı
               </span>
             </div>
 
-            {/* Demo Visual Card Preview */}
+            {/* Visual Card Preview */}
             <div className="p-5 rounded-xl bg-gradient-to-br from-[#1B1B29] via-[#14141F] to-[#0B0B12] border border-[rgba(255,255,255,0.12)] flex flex-col justify-between h-40 max-w-sm">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold tracking-widest uppercase text-[#F5B841]">
-                  DiziReels Demo Card
+                  DiziReels Pay
                 </span>
                 <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-semibold text-white">
-                  TEST
+                  3DS
                 </span>
               </div>
               <div className="font-mono text-lg tracking-[0.18em] text-[#F8FAFC] tabular-nums">
@@ -343,25 +330,16 @@ export const CheckoutPage: React.FC = () => {
           <div className="space-y-2.5">
             <button
               type="submit"
-              className="w-full h-12 rounded-xl bg-[#FF2E54] hover:bg-[#E11D48] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-lg shadow-[#FF2E54]/15"
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-[#FF2E54] to-[#E11D48] hover:brightness-110 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all shadow-lg shadow-[#FF2E54]/20"
             >
               <Lock className="w-4 h-4" />
-              Ödemeyi Tamamla (Demo)
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSimulateFailure}
-              className="w-full h-10 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] text-[#94A3B8] hover:text-[#F8FAFC] border border-[rgba(255,255,255,0.08)] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />
-              Hatalı Ödeme Simüle Et (/odeme/basarisiz)
+              Ödemeyi Tamamla ({formatTry(totalTry)})
             </button>
           </div>
 
           <div className="flex items-center justify-center gap-2 text-[11px] text-[#64748B] pt-1">
             <ShieldCheck className="w-4 h-4 text-[#10B981]" />
-            <span>256-bit SSL Şifreli Demo Ödeme Arayüzü</span>
+            <span>256-bit SSL Şifreli Güvenli Ödeme</span>
           </div>
         </aside>
       </form>

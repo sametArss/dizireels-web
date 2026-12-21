@@ -83,13 +83,12 @@ export const ProfilePage: React.FC = () => {
           >
             Giriş Yap
           </Link>
-          <button
-            type="button"
-            onClick={() => setRole('member')}
-            className="h-11 px-5 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] text-sm font-medium text-[#F8FAFC] border border-[rgba(255,255,255,0.12)] transition-colors"
+          <Link
+            to="/kayit"
+            className="h-11 px-5 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] text-sm font-medium text-[#F8FAFC] border border-[rgba(255,255,255,0.12)] inline-flex items-center transition-colors"
           >
-            Demo Üye ile Devam Et
-          </button>
+            Kayıt Ol
+          </Link>
         </div>
       </div>
     )
@@ -117,7 +116,7 @@ export const ProfilePage: React.FC = () => {
     setDeleteConfirmText('')
     setDeleteKvkkChecked(false)
     setRole('guest')
-    showToast('KVKK kapsamında hesap silme talebiniz demo modunda işlendi.', 'info')
+    showToast('KVKK kapsamında hesap silme talebiniz işleme alındı.', 'info')
   }
 
   return (
@@ -427,7 +426,7 @@ export const ProfilePage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          showToast(`${inv.id} numaralı demo makbuz indirildi.`, 'info')
+                          showToast(`${inv.id} numaralı ödeme makbuzu indirildi.`, 'info')
                         }
                         className="h-8 px-2.5 rounded-lg bg-[#171721] text-xs font-medium text-[#94A3B8] border border-[rgba(255,255,255,0.08)] inline-flex items-center gap-1"
                       >
@@ -478,7 +477,7 @@ export const ProfilePage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() =>
-                            showToast(`${inv.id} numaralı demo makbuz indirildi.`, 'info')
+                            showToast(`${inv.id} numaralı ödeme makbuzu indirildi.`, 'info')
                           }
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] border border-[rgba(255,255,255,0.08)]"
                         >

@@ -1,42 +1,42 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Play,
-  Plus,
   Check,
   Sparkles,
   Crown,
   ChevronRight,
-  Star,
+  ChevronLeft,
   Clock,
+  Gift,
+  Flame,
+  Coins,
 } from 'lucide-react'
 import { CATEGORIES, DramaCategory, MOCK_DRAMAS } from '../data/mockDramas'
 import { useApp } from '../../../shared/context/AppContext'
 import { DramaCard } from '../components/DramaCard'
+import { HeroCoverflow } from '../components/HeroCoverflow'
 import { CatalogGridSkeleton, HeroSkeleton } from '../../../shared/components/ui/Skeletons'
 
 export const HomePage: React.FC = () => {
   const {
     role,
-    favorites,
-    toggleFavorite,
     watchHistory,
     skeletonPreview,
+    dailyBonusClaimed,
+    claimDailyBonus,
   } = useApp()
 
-  const heroDramas = [MOCK_DRAMAS[0], MOCK_DRAMAS[2], MOCK_DRAMAS[7]]
-  const [heroIndex, setHeroIndex] = useState(0)
   const [selectedCategory, setSelectedCategory] = useState<'Tümü' | DramaCategory>('Tümü')
-
-  const heroDrama = heroDramas[heroIndex]
-  const isHeroFav = favorites.includes(heroDrama.slug)
+  const trendingRailRef = useRef<HTMLDivElement>(null)
 
   const filteredDramas =
     selectedCategory === 'Tümü'
       ? MOCK_DRAMAS
       : MOCK_DRAMAS.filter((d) => d.categories.includes(selectedCategory))
 
-  const trendingDramas = MOCK_DRAMAS.filter((d) => d.categories.includes('Trendler')).slice(0, 5)
+  const trendingDramas = MOCK_DRAMAS.filter((d) => d.categories.includes('Trendler')).slice(0, 6)
+  const spotlightDrama = MOCK_DRAMAS[2]
   const aiDramas = MOCK_DRAMAS.filter((d) => d.contentType === 'AiGenerated')
 
   const continueWatchingItems = watchHistory
@@ -46,315 +46,361 @@ export const HomePage: React.FC = () => {
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
 
-  return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-12">
-      {/* 1. Cinematic Hero Banner */}
-      {skeletonPreview ? (
-        <HeroSkeleton />
-      ) : (
-        <section className="relative rounded-2xl overflow-hidden border border-[rgba(255,255,255,0.08)] bg-[#111118] min-h-[430px] sm:min-h-[500px] lg:min-h-[560px] flex items-end">
-          <img
-            src={heroDrama.backdropUrl}
-            alt={heroDrama.title}
-            className="absolute inset-0 w-full h-full object-cover opacity-65 transition-all duration-500"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08080C] via-[#08080C]/75 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08080C] via-[#08080C]/75 to-transparent" />
+  const scrollTrending = (dir: 'left' | 'right') => {
+    if (!trendingRailRef.current) return
+    trendingRailRef.current.scrollBy({ left: dir === 'left' ? -340 : 340, behavior: 'smooth' })
+  }
 
-          <div className="relative z-10 w-full p-5 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6 lg:gap-8">
-            <div className="max-w-2xl space-y-3 sm:space-y-4">
-              {/* Badges */}
-              <div className="flex flex-wrap items-center gap-2">
-                {heroDrama.contentType === 'AiGenerated' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-[#8B5CF6]/20 text-[#C4B5FD] border border-[#8B5CF6]/40">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    AI Üretimi
+  return (
+    <div className="relative">
+      {/* 1. 3D CINEMA STAGE COVERFLOW HERO (All 10 Dramas, Mobile / Tablet / Desktop) */}
+      {skeletonPreview ? (
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <HeroSkeleton />
+        </div>
+      ) : (
+        <HeroCoverflow dramas={MOCK_DRAMAS} />
+      )}
+
+      {/* MAIN PAGE CONTENT SECTIONS */}
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-12 sm:space-y-14">
+        {/* 2. Daily Check-in Bonus Coin Bar */}
+        {!skeletonPreview && (
+          <section className="relative overflow-hidden rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-[#1D1524] via-[#211722] to-[#231914] border border-[rgba(245,184,65,0.32)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F5B841] to-[#EA580C] text-[#08080C] flex items-center justify-center shrink-0 shadow-[0_0_24px_rgba(245,184,65,0.4)]">
+                <Gift className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="font-display font-bold text-sm sm:text-base text-[#F8FAFC]">
+                    Günlük Giriş Ödülü
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F5B841]/15 text-[#F5B841] border border-[#F5B841]/30">
+                    +15 Bonus Coin
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold tracking-wide bg-[#FF2E54]/15 text-[#FF2E54] border border-[#FF2E54]/30">
-                    DİZİREELS ORIGINAL
-                  </span>
-                )}
-                <span className="px-2 py-0.5 rounded text-xs font-semibold bg-[#171721]/90 text-[#F8FAFC] border border-[rgba(255,255,255,0.12)]">
-                  {heroDrama.ageRating}
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#F5B841] tabular-nums">
-                  <Star className="w-3.5 h-3.5 fill-[#F5B841]" />
-                  {heroDrama.rating}
-                </span>
-                <span className="text-xs text-[#94A3B8] tabular-nums">
-                  {heroDrama.totalEpisodes} Bölüm · {heroDrama.episodeDurationAvg}
-                </span>
+                </div>
+                <p className="text-xs text-[#CBD5E1] mt-0.5">
+                  Her gün DiziReels’e uğra, ücretsiz Bonus Coin topla ve kilitli bölümleri anında aç.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={claimDailyBonus}
+              disabled={dailyBonusClaimed}
+              className={`min-h-[44px] px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all shrink-0 ${
+                dailyBonusClaimed
+                  ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/35 cursor-default'
+                  : 'bg-gradient-to-r from-[#F5B841] to-[#FBBF24] hover:brightness-110 text-[#08080C] shadow-[0_6px_20px_-4px_rgba(245,184,65,0.45)]'
+              }`}
+            >
+              {dailyBonusClaimed ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  Bugünkü Ödül Alındı
+                </>
+              ) : (
+                <>
+                  <Coins className="w-4 h-4" />
+                  +15 Coin’i Hemen Al
+                </>
+              )}
+            </button>
+          </section>
+        )}
+
+        {/* 3. Continue Watching Rail */}
+        {role !== 'guest' && continueWatchingItems.length > 0 && !skeletonPreview && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-bold text-xl text-[#F8FAFC] flex items-center gap-2">
+                <Clock className="w-5 h-5 text-[#FF2E54]" />
+                Kaldığın Yerden Devam Et
+              </h2>
+              <Link
+                to="/profil?tab=history"
+                className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1 transition-colors"
+              >
+                Tüm Geçmiş <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 sm:pb-0">
+              {continueWatchingItems.slice(0, 4).map(({ drama, episode, progressPercent }) => (
+                <Link
+                  key={drama.id}
+                  to={`/izle/${drama.slug}/${episode}`}
+                  className="group min-w-[260px] sm:min-w-0 snap-start flex items-center gap-3.5 p-3 rounded-xl specular-card bg-[#171721]/90 hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.09)] hover:border-[#FF2E54]/45 transition-all duration-200"
+                >
+                  <div className="relative w-16 aspect-[9/16] rounded-lg overflow-hidden shrink-0 bg-[#111118]">
+                    <img
+                      src={drama.posterUrl}
+                      alt={drama.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                    />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Play className="w-5 h-5 text-white fill-white" />
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <div className="font-display font-bold text-sm text-[#F8FAFC] truncate">
+                        {drama.title}
+                      </div>
+                      <div className="text-xs text-[#94A3B8] tabular-nums mt-0.5">
+                        {episode}. Bölüm · %{progressPercent} izlendi
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-[#08080C] overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#FF2E54] to-[#F5B841] rounded-full"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 4. Horizontal Carousel: Türkiye'de Bugün Trendler */}
+        {!skeletonPreview && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display font-bold text-xl text-[#F8FAFC] flex items-center gap-2">
+                  <Flame className="w-5 h-5 text-[#FF2E54]" />
+                  Türkiye’de Bugün Trendler
+                </h2>
+                <p className="text-xs text-[#64748B] mt-0.5">
+                  Son 24 saatte en çok izlenen ve bölüm açılan diziler
+                </p>
               </div>
 
-              <h1 className="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl text-[#F8FAFC] leading-[1.12]">
-                {heroDrama.title}
-              </h1>
-
-              <p className="text-xs sm:text-base text-[#94A3B8] leading-relaxed max-w-xl line-clamp-2 sm:line-clamp-3">
-                {heroDrama.synopsis}
-              </p>
-
-              {/* CTA Buttons (44px+ mobile touch targets) */}
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 sm:pt-2">
-                <Link
-                  to={`/izle/${heroDrama.slug}/1`}
-                  className="inline-flex items-center justify-center gap-2.5 min-h-[44px] h-12 px-6 rounded-xl bg-[#FF2E54] hover:bg-[#E11D48] text-white text-sm font-semibold transition-colors shadow-lg shadow-[#FF2E54]/15"
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollTrending('left')}
+                  className="hidden md:flex w-9 h-9 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-white/10 text-[#F8FAFC] items-center justify-center transition-colors"
+                  aria-label="Sola kaydır"
                 >
-                  <Play className="w-4 h-4 fill-white" />
-                  1. Bölümü İzle
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTrending('right')}
+                  className="hidden md:flex w-9 h-9 rounded-lg bg-[#171721] hover:bg-[#1F1F2E] border border-white/10 text-[#F8FAFC] items-center justify-center transition-colors"
+                  aria-label="Sağa kaydır"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <Link
+                  to="/kesfet?category=Trendler"
+                  className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1 ml-1"
+                >
+                  Tümü <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
+              </div>
+            </div>
 
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(heroDrama.slug)}
-                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[44px] h-12 px-5 rounded-xl text-sm font-semibold border transition-colors ${
-                      isHeroFav
-                        ? 'bg-[#F8FAFC] text-[#08080C] border-white'
-                        : 'bg-[#171721]/80 hover:bg-[#1F1F2E] text-[#F8FAFC] border-[rgba(255,255,255,0.14)] backdrop-blur-md'
-                    }`}
-                  >
-                    {isHeroFav ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                    {isHeroFav ? 'Listemde' : 'Listeme Ekle'}
-                  </button>
+            <div
+              ref={trendingRailRef}
+              className="flex gap-3.5 sm:gap-5 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-2"
+            >
+              {trendingDramas.map((drama, i) => (
+                <div
+                  key={drama.id}
+                  className="w-[160px] sm:w-[200px] lg:w-[225px] shrink-0 snap-start"
+                >
+                  <DramaCard drama={drama} rank={i + 1} index={i} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
+        {/* 5. Mid-Page Full-Width Featured Spotlight Banner */}
+        {!skeletonPreview && (
+          <section className="relative rounded-2xl overflow-hidden border border-[rgba(139,92,246,0.38)] bg-[#141022]">
+            <img
+              src={spotlightDrama.backdropUrl}
+              alt={spotlightDrama.title}
+              className="absolute inset-0 w-full h-full object-cover opacity-40"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#120D1D] via-[#120D1D]/85 to-[#25153B]/45" />
+
+            <div className="relative z-10 p-6 sm:p-10 grid grid-cols-1 md:grid-cols-[1fr_180px] gap-6 items-center">
+              <div className="space-y-3.5 max-w-xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#8B5CF6] text-white">
+                    <Sparkles className="w-3 h-3" />
+                    HAFTANIN AI ÖZEL YAPIMI
+                  </span>
+                  <span className="text-xs text-[#DDD6FE] font-semibold tabular-nums">
+                    ★ {spotlightDrama.rating} · {spotlightDrama.totalEpisodes} Bölüm
+                  </span>
+                </div>
+
+                <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F8FAFC]">
+                  {spotlightDrama.title}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+                  {spotlightDrama.synopsis}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
-                    to={`/dizi/${heroDrama.slug}`}
-                    className="inline-flex items-center justify-center gap-1 min-h-[44px] h-12 px-4 rounded-xl bg-[#111118]/70 sm:bg-transparent border border-[rgba(255,255,255,0.1)] sm:border-transparent text-sm font-medium text-[#94A3B8] hover:text-[#F8FAFC] transition-colors"
+                    to={`/izle/${spotlightDrama.slug}/1`}
+                    className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold transition-colors shadow-[0_8px_24px_-6px_rgba(139,92,246,0.6)]"
                   >
-                    Detaylar
-                    <ChevronRight className="w-4 h-4" />
+                    <Play className="w-4 h-4 fill-white" />
+                    1. Bölümü İzle
+                  </Link>
+                  <Link
+                    to={`/dizi/${spotlightDrama.slug}`}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-sm font-medium transition-colors"
+                  >
+                    Diziye Git <ChevronRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
+
+              <Link
+                to={`/dizi/${spotlightDrama.slug}`}
+                className="hidden md:block w-[165px] aspect-[9/16] rounded-xl overflow-hidden border border-white/20 shadow-2xl ml-auto hover:scale-105 transition-transform"
+              >
+                <img
+                  src={spotlightDrama.posterUrl}
+                  alt={spotlightDrama.title}
+                  className="w-full h-full object-cover"
+                />
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {/* 6. Category Filter + 9:16 Discovery Grid */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {(['Tümü', ...CATEGORIES] as const).map((cat) => {
+                const active = selectedCategory === cat
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all border ${
+                      active
+                        ? 'bg-[#FF2E54] text-white border-[#FF2E54] font-semibold shadow-[0_6px_18px_-4px_rgba(255,46,84,0.5)]'
+                        : 'bg-[#171721] text-[#94A3B8] border-[rgba(255,255,255,0.08)] hover:text-[#F8FAFC] hover:bg-[#1F1F2E]'
+                    }`}
+                  >
+                    {cat === 'AI Özel' && (
+                      <Sparkles
+                        className={`w-3.5 h-3.5 inline mr-1.5 ${
+                          active ? 'text-white' : 'text-[#8B5CF6]'
+                        }`}
+                      />
+                    )}
+                    {cat}
+                  </button>
+                )
+              })}
             </div>
 
-            {/* Right: Mini Poster Selector for Featured Dramas */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              {heroDramas.map((d, idx) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setHeroIndex(idx)}
-                  className={`group relative w-14 sm:w-20 aspect-[9/16] rounded-lg overflow-hidden border-2 transition-all duration-200 ${
-                    idx === heroIndex
-                      ? 'border-[#FF2E54] scale-105 opacity-100'
-                      : 'border-transparent opacity-55 hover:opacity-90'
-                  }`}
-                  title={d.title}
-                >
-                  <img
-                    src={d.posterUrl}
-                    alt={d.title}
-                    className="w-full h-full object-cover"
-                  />
-                </button>
+            <Link
+              to="/kesfet"
+              className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1 shrink-0"
+            >
+              Gelişmiş Filtreleme <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {skeletonPreview ? (
+            <CatalogGridSkeleton count={10} />
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
+              {filteredDramas.map((drama, idx) => (
+                <DramaCard key={drama.id} drama={drama} index={idx} />
               ))}
             </div>
-          </div>
+          )}
         </section>
-      )}
 
-      {/* 2. Continue Watching Rail */}
-      {role !== 'guest' && continueWatchingItems.length > 0 && !skeletonPreview && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-xl text-[#F8FAFC] flex items-center gap-2">
-              <Clock className="w-5 h-5 text-[#FF2E54]" />
-              Kaldığın Yerden Devam Et
-            </h2>
-            <Link
-              to="/profil?tab=history"
-              className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1 transition-colors"
-            >
-              Tüm Geçmiş <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory no-scrollbar pb-1 sm:pb-0">
-            {continueWatchingItems.slice(0, 4).map(({ drama, episode, progressPercent }) => (
-              <Link
-                key={drama.id}
-                to={`/izle/${drama.slug}/${episode}`}
-                className="group min-w-[260px] sm:min-w-0 snap-start flex items-center gap-3.5 p-3 rounded-xl bg-[#171721] hover:bg-[#1F1F2E] border border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.18)] transition-all duration-200"
-              >
-                <div className="relative w-16 aspect-[9/16] rounded-lg overflow-hidden shrink-0 bg-[#111118]">
-                  <img
-                    src={drama.posterUrl}
-                    alt={drama.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                  <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Play className="w-5 h-5 text-white fill-white" />
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div>
-                    <div className="font-display font-bold text-sm text-[#F8FAFC] truncate">
-                      {drama.title}
-                    </div>
-                    <div className="text-xs text-[#94A3B8] tabular-nums mt-0.5">
-                      {episode}. Bölüm · %{progressPercent} izlendi
-                    </div>
-                  </div>
-                  <div className="w-full h-1.5 rounded-full bg-[#08080C] overflow-hidden">
-                    <div
-                      className="h-full bg-[#FF2E54] rounded-full"
-                      style={{ width: `${progressPercent}%` }}
+        {/* 7. Vibrant AI Studio & VIP Showcase Banners */}
+        {!skeletonPreview && (
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#1F1435] via-[#141122] to-[#0E0E15] border border-[rgba(139,92,246,0.4)] flex flex-col justify-between gap-6">
+              <div className="space-y-3 relative z-10">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#8B5CF6]/20 text-[#DDD6FE] border border-[#8B5CF6]/40">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  DiziReels AI Studio
+                </span>
+                <h3 className="font-display font-bold text-2xl text-[#F8FAFC]">
+                  Yapay Zeka ile Üretilen Yeni Nesil Evrenler
+                </h3>
+                <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                  Şeffaf <span className="text-[#DDD6FE] font-semibold">AI Üretimi</span> etiketiyle
+                  işaretlenen bilimkurgu ve psikolojik gerilim serilerini keşfet.
+                </p>
+              </div>
+              <div className="flex items-center justify-between pt-2 relative z-10 gap-3">
+                <div className="flex -space-x-2">
+                  {aiDramas.map((d) => (
+                    <img
+                      key={d.id}
+                      src={d.posterUrl}
+                      alt={d.title}
+                      className="w-10 h-14 object-cover rounded-md border-2 border-[#141222] shadow-md"
                     />
-                  </div>
+                  ))}
                 </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 3. Category Filter + 9:16 Poster Grid */}
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-            {(['Tümü', ...CATEGORIES] as const).map((cat) => {
-              const active = selectedCategory === cat
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors border ${
-                    active
-                      ? 'bg-[#F8FAFC] text-[#08080C] border-[#F8FAFC] font-semibold'
-                      : 'bg-[#171721] text-[#94A3B8] border-[rgba(255,255,255,0.08)] hover:text-[#F8FAFC] hover:bg-[#1F1F2E]'
-                  }`}
+                <Link
+                  to="/kesfet?type=AiGenerated"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold transition-colors shadow-[0_8px_22px_-6px_rgba(139,92,246,0.55)]"
                 >
-                  {cat === 'AI Özel' && (
-                    <Sparkles className="w-3.5 h-3.5 inline mr-1.5 text-[#8B5CF6]" />
-                  )}
-                  {cat}
-                </button>
-              )
-            })}
-          </div>
+                  AI Kataloğunu İncele
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
 
-          <Link
-            to="/kesfet"
-            className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1 shrink-0"
-          >
-            Gelişmiş Filtreleme <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        {skeletonPreview ? (
-          <CatalogGridSkeleton count={10} />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 lg:gap-5">
-            {filteredDramas.map((drama) => (
-              <DramaCard key={drama.id} drama={drama} />
-            ))}
-          </div>
+            <div className="relative overflow-hidden p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-[#2B1D10] via-[#171316] to-[#0E0E15] border border-[rgba(245,184,65,0.4)] flex flex-col justify-between gap-6">
+              <div className="space-y-3 relative z-10">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#F5B841]/20 text-[#FCD34D] border border-[#F5B841]/40">
+                  <Crown className="w-3.5 h-3.5" />
+                  DİZİREELS VIP
+                </span>
+                <h3 className="font-display font-bold text-2xl text-[#F8FAFC]">
+                  Tüm Kilitli Bölümleri Sınırsız ve Reklamsız İzle
+                </h3>
+                <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                  Coin beklemeden 60 bölümlük sezonları tek nefeste bitir, her ay hediye Bonus Coin
+                  kazan.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pt-2 relative z-10 gap-3">
+                <div className="text-sm text-[#94A3B8]">
+                  Yıllık planda aylık{' '}
+                  <span className="text-[#F5B841] font-bold tabular-nums">₺124,99</span>’dan
+                  başlayan fiyatlarla
+                </div>
+                <Link
+                  to="/magaza"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#F5B841] to-[#FBBF24] hover:brightness-110 text-[#08080C] text-sm font-bold transition-all shrink-0 shadow-[0_8px_22px_-6px_rgba(245,184,65,0.5)]"
+                >
+                  VIP’yi Keşfet
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </section>
         )}
-      </section>
-
-      {/* 4. Top 5 Trending Strip */}
-      {!skeletonPreview && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display font-bold text-xl text-[#F8FAFC]">
-                Türkiye’de Bugün İlk 5
-              </h2>
-              <p className="text-xs text-[#64748B] mt-0.5">
-                Son 24 saatte en çok bölüm açılan kısa diziler
-              </p>
-            </div>
-            <Link
-              to="/kesfet?category=Trendler"
-              className="text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] inline-flex items-center gap-1"
-            >
-              Tümünü Gör <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
-            {trendingDramas.map((drama, i) => (
-              <DramaCard key={drama.id} drama={drama} rank={i + 1} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 5. AI Özel & VIP Showcase Banner */}
-      {!skeletonPreview && (
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* AI Özel Card */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#111118] border border-[rgba(139,92,246,0.28)] flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#8B5CF6]/15 text-[#C4B5FD] border border-[#8B5CF6]/30">
-                <Sparkles className="w-3.5 h-3.5" />
-                DiziReels AI Studio
-              </span>
-              <h3 className="font-display font-bold text-2xl text-[#F8FAFC]">
-                Yapay Zeka ile Üretilen Yeni Nesil Evrenler
-              </h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">
-                Şeffaf <span className="text-[#C4B5FD] font-medium">AI Üretimi</span> etiketiyle
-                işaretlenen bilimkurgu ve psikolojik gerilim serilerini keşfet.
-              </p>
-            </div>
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex -space-x-2">
-                {aiDramas.map((d) => (
-                  <img
-                    key={d.id}
-                    src={d.posterUrl}
-                    alt={d.title}
-                    className="w-10 h-14 object-cover rounded-md border-2 border-[#111118]"
-                  />
-                ))}
-              </div>
-              <Link
-                to="/kesfet?type=AiGenerated"
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#8B5CF6] hover:bg-[#7C3AED] text-white text-sm font-semibold transition-colors"
-              >
-                AI Kataloğunu İncele
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* VIP Banner Card */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#111118] border border-[rgba(245,184,65,0.28)] flex flex-col justify-between gap-6">
-            <div className="space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#F5B841]/15 text-[#F5B841] border border-[#F5B841]/30">
-                <Crown className="w-3.5 h-3.5" />
-                DİZİREELS VIP
-              </span>
-              <h3 className="font-display font-bold text-2xl text-[#F8FAFC]">
-                Tüm Kilitli Bölümleri Sınırsız ve Reklamsız İzle
-              </h3>
-              <p className="text-sm text-[#94A3B8] leading-relaxed">
-                Coin beklemeden 60 bölümlük sezonları tek nefeste bitir, her ay hediye Bonus Coin
-                kazan.
-              </p>
-            </div>
-            <div className="flex items-center justify-between pt-2">
-              <div className="text-sm text-[#94A3B8]">
-                Yıllık planda aylık{' '}
-                <span className="text-[#F5B841] font-bold tabular-nums">₺124,99</span>’dan başlayan
-                fiyatlarla
-              </div>
-              <Link
-                to="/magaza"
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#F5B841] hover:bg-[#E5A730] text-[#08080C] text-sm font-bold transition-colors shrink-0"
-              >
-                VIP’yi Keşfet
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+      </div>
     </div>
   )
 }

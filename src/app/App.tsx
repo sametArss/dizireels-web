@@ -5,7 +5,6 @@ import { AppRoutes, ScrollToTop } from './router'
 import { useApp } from '../shared/context/AppContext'
 import { Preloader, RouteProgressBar } from '../shared/components/ui/Preloader'
 import { SearchModal } from '../features/catalog/components/SearchModal'
-import { GuidedTour } from '../features/tour/components/GuidedTour'
 
 const AppShell: React.FC = () => {
   const { preloaderVisible, closePreloader } = useApp()
@@ -16,7 +15,6 @@ const AppShell: React.FC = () => {
       <RouteProgressBar />
       <Preloader visible={preloaderVisible} onFinish={closePreloader} />
       <SearchModal />
-      <GuidedTour />
       <AppRoutes />
     </BrowserRouter>
   )

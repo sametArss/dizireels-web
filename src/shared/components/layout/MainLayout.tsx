@@ -4,7 +4,6 @@ import { Footer } from './Footer'
 import { MobileBottomNav } from './MobileBottomNav'
 import { CookieBanner } from '../ui/CookieBanner'
 import { ScrollToTopButton } from '../ui/ScrollToTopButton'
-import { DemoBar } from '../../../features/tour/components/DemoBar'
 
 interface MainLayoutProps {
   children: React.ReactNode
@@ -35,7 +34,6 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
       {showBottomNav && <MobileBottomNav />}
       <ScrollToTopButton />
       <CookieBanner />
-      <DemoBar />
     </div>
   )
 }

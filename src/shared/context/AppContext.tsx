@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
 import {
   INITIAL_DEVICES,
   INITIAL_LEDGER,
@@ -31,10 +31,25 @@ export type {
   VipSubscriptionState,
 }
 
-interface ToastMessage {
-  id: number
-  text: string
-  variant: 'success' | 'info' | 'warning' | 'error'
+const STORAGE_KEY = 'dizireels_state_v1'
+
+interface PersistedState {
+  role: UserRole
+  paidCoins: number
+  bonusCoins: number
+  favorites: string[]
+  unlockedEpisodes: Record<string, number[]>
+  watchHistory: WatchProgressItem[]
+  dailyBonusClaimedDate: string | null
+}
+
+function loadPersistedState(): Partial<PersistedState> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
 }
 
 interface AppContextValue {
@@ -48,6 +63,8 @@ interface AppContextValue {
   paidCoins: number
   bonusCoins: number
   totalCoins: number
+  dailyBonusClaimed: boolean
+  claimDailyBonus: () => void
   favorites: string[]
   toggleFavorite: (slug: string) => void
   unlockedEpisodes: Record<string, number[]>
@@ -58,7 +75,7 @@ interface AppContextValue {
     episodeNumber: number,
     price: number
   ) => { ok: boolean; reason?: string }
-  completeDemoCheckout: (params: {
+  completeCheckout: (params: {
     kind: 'coin' | 'vip'
     itemName: string
     amountTry: number
@@ -66,7 +83,7 @@ interface AppContextValue {
     bonusCoins?: number
     cardLast4?: string
   }) => CheckoutResultState
-  failDemoCheckout: (params: {
+  failCheckout: (params: {
     kind: 'coin' | 'vip'
     itemName: string
     amountTry: number
@@ -137,24 +154,32 @@ const AppContext = createContext<AppContextValue | undefined>(undefined)
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { showToast } = useToast()
-  const [role, setRoleState] = useState<UserRole>('guest')
-  const [paidCoins, setPaidCoins] = useState<number>(235)
-  const [bonusCoins, setBonusCoins] = useState<number>(85)
-  const [favorites, setFavorites] = useState<string[]>([
-    'bogazin-varisi',
-    'neo-istanbul-2049',
-    'altin-kafesin-anahtari',
-  ])
-  const [unlockedEpisodes, setUnlockedEpisodes] = useState<Record<string, number[]>>({
-    'bogazin-varisi': [6],
-    'altin-kafesin-anahtari': [6],
-  })
-  const [watchHistory, setWatchHistory] = useState<WatchProgressItem[]>([
-    { slug: 'bogazin-varisi', episode: 4, progressPercent: 68, updatedAt: 'Bugün, 13:50' },
-    { slug: 'sozlesmeli-ask-levent', episode: 3, progressPercent: 42, updatedAt: 'Dün, 23:10' },
-    { slug: 'neo-istanbul-2049', episode: 2, progressPercent: 84, updatedAt: '17 Ara, 21:05' },
-    { slug: 'altin-kafesin-anahtari', episode: 6, progressPercent: 25, updatedAt: '16 Ara, 19:30' },
-  ])
+  const persisted = useMemo(() => loadPersistedState(), [])
+
+  const [role, setRoleState] = useState<UserRole>(persisted.role || 'guest')
+  const [paidCoins, setPaidCoins] = useState<number>(persisted.paidCoins ?? 235)
+  const [bonusCoins, setBonusCoins] = useState<number>(persisted.bonusCoins ?? 85)
+  const [favorites, setFavorites] = useState<string[]>(
+    persisted.favorites || ['bogazin-varisi', 'neo-istanbul-2049', 'altin-kafesin-anahtari']
+  )
+  const [unlockedEpisodes, setUnlockedEpisodes] = useState<Record<string, number[]>>(
+    persisted.unlockedEpisodes || {
+      'bogazin-varisi': [6],
+      'altin-kafesin-anahtari': [6],
+    }
+  )
+  const [watchHistory, setWatchHistory] = useState<WatchProgressItem[]>(
+    persisted.watchHistory || [
+      { slug: 'bogazin-varisi', episode: 4, progressPercent: 68, updatedAt: 'Bugün, 13:50' },
+      { slug: 'sozlesmeli-ask-levent', episode: 3, progressPercent: 42, updatedAt: 'Dün, 23:10' },
+      { slug: 'neo-istanbul-2049', episode: 2, progressPercent: 84, updatedAt: '17 Ara, 21:05' },
+      { slug: 'altin-kafesin-anahtari', episode: 6, progressPercent: 25, updatedAt: '16 Ara, 19:30' },
+    ]
+  )
+  const [dailyBonusClaimedDate, setDailyBonusClaimedDate] = useState<string | null>(
+    persisted.dailyBonusClaimedDate ?? null
+  )
+
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER)
   const [devices, setDevices] = useState<DeviceSession[]>(INITIAL_DEVICES)
   const [invoices, setInvoices] = useState<InvoiceRecord[]>(INITIAL_INVOICES)
@@ -176,6 +201,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS)
   const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true)
   const [language, setLanguageState] = useState<'TR' | 'EN'>('TR')
+
+  // Persist user session & library cleanly to localStorage
+  useEffect(() => {
+    try {
+      const payload: PersistedState = {
+        role,
+        paidCoins,
+        bonusCoins,
+        favorites,
+        unlockedEpisodes,
+        watchHistory,
+        dailyBonusClaimedDate,
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [role, paidCoins, bonusCoins, favorites, unlockedEpisodes, watchHistory, dailyBonusClaimedDate])
+
+  const todayKey = new Date().toISOString().slice(0, 10)
+  const dailyBonusClaimed = dailyBonusClaimedDate === todayKey
+
+  const claimDailyBonus = useCallback(() => {
+    if (dailyBonusClaimed) {
+      showToast('Bugünkü günlük ödülünü zaten aldın. Yarın tekrar uğra!', 'info')
+      return
+    }
+    if (role === 'guest') {
+      setRoleState('member')
+    }
+    setBonusCoins((b) => b + 15)
+    setDailyBonusClaimedDate(todayKey)
+    setLedger((prev) => [
+      {
+        id: `tx-daily-${Date.now()}`,
+        date: 'Az önce',
+        type: 'Bonus',
+        coinBucket: 'Bonus',
+        amount: 15,
+        description: 'Günlük Giriş Ödülü (+15 Bonus Coin)',
+      },
+      ...prev,
+    ])
+    showToast('Harika! +15 Bonus Coin cüzdanına eklendi.', 'success')
+  }, [dailyBonusClaimed, role, todayKey, showToast])
 
   const unreadNotificationCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -206,8 +276,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLanguageState(lang)
       showToast(
         lang === 'TR'
-          ? 'Arayüz dili Türkçe (TR) olarak seçildi.'
-          : 'UI Language preview switched to English (EN).',
+          ? 'Arayüz dili Türkçe (TR) olarak ayarlandı.'
+          : 'Interface language set to English (EN).',
         'info'
       )
     },
@@ -227,12 +297,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!options?.silent) {
         const label =
           nextRole === 'guest'
-            ? 'Misafir görünümüne geçildi'
+            ? 'Oturumunuz kapatıldı.'
             : nextRole === 'vip'
-            ? 'VIP Üye görünümüne geçildi — Tüm bölümler açık'
+            ? 'VIP üyeliğiniz aktif — Tüm bölümler açık.'
             : nextRole === 'admin'
-            ? 'Admin rolüne geçildi — Yönetim paneli aktif'
-            : 'Standart Üye görünümüne geçildi'
+            ? 'Yönetici oturumu açıldı.'
+            : 'DiziReels hesabınıza giriş yapıldı.'
         showToast(label, 'info')
       }
     },
@@ -326,7 +396,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true }
   }
 
-  const completeDemoCheckout: AppContextValue['completeDemoCheckout'] = ({
+  const completeCheckout: AppContextValue['completeCheckout'] = ({
     kind,
     itemName,
     amountTry,
@@ -335,7 +405,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cardLast4 = '4242',
   }) => {
     const orderId = `DR-2026-${Math.floor(10000 + Math.random() * 89999)}`
-    const nowLabel = '19 Ara 2026, Az önce'
+    const nowLabel = 'Az önce'
 
     if (role === 'guest') {
       setRoleState(kind === 'vip' ? 'vip' : 'member')
@@ -349,7 +419,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const entries: LedgerEntry[] = [
         {
           id: `tx-p-${Date.now()}`,
-          date: 'Az önce (Demo)',
+          date: nowLabel,
           type: 'Yükleme',
           coinBucket: 'Paid',
           amount: addPaid,
@@ -359,7 +429,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (addBonus > 0) {
         entries.unshift({
           id: `tx-b-${Date.now() + 1}`,
-          date: 'Az önce (Demo)',
+          date: nowLabel,
           type: 'Bonus',
           coinBucket: 'Bonus',
           amount: addBonus,
@@ -379,7 +449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLedger((prev) => [
         {
           id: `tx-vip-${Date.now()}`,
-          date: 'Az önce (Demo)',
+          date: nowLabel,
           type: 'VIP Hediye',
           coinBucket: 'Bonus',
           amount: vipBonus,
@@ -400,7 +470,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         category: kind === 'coin' ? 'Coin Paketi' : 'VIP Abonelik',
         amountTry,
         status: 'Ödendi',
-        paymentMethod: `Demo Kart •••• ${cardLast4}`,
+        paymentMethod: `Kredi Kartı •••• ${cardLast4}`,
       },
       ...prev,
     ])
@@ -409,7 +479,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       {
         id: `AUD-${Math.floor(9100 + Math.random() * 899)}`,
         date: nowLabel,
-        userEmail: user?.email || 'yeni.uye@dizireels.tr',
+        userEmail: user?.email || 'uye@dizireels.tr',
         actionType: kind === 'coin' ? 'Satın Alma' : 'VIP Abonelik',
         coinBucket: kind === 'coin' ? 'Paid' : 'Bonus',
         coinDelta: kind === 'coin' ? addPaid + addBonus : itemName.includes('Yıllık') ? 200 : 100,
@@ -432,11 +502,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       date: nowLabel,
     }
     setLastCheckoutResult(result)
-    showToast('Demo ödeme işlemi tamamlandı.', 'success')
+    showToast('Ödeme işleminiz başarıyla tamamlandı.', 'success')
     return result
   }
 
-  const failDemoCheckout: AppContextValue['failDemoCheckout'] = ({
+  const failCheckout: AppContextValue['failCheckout'] = ({
     kind,
     itemName,
     amountTry,
@@ -448,11 +518,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       itemName,
       kind,
       amountTry,
-      date: '19 Ara 2026, Az önce',
+      date: 'Az önce',
       errorReason,
     }
     setLastCheckoutResult(result)
-    showToast('Demo ödeme başarısız olarak simüle edildi.', 'error')
+    showToast('Ödeme işlemi tamamlanamadı.', 'error')
     return result
   }
 
@@ -460,7 +530,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setVipSubscription((prev) => ({
       ...prev,
       active: false,
-      canceledAt: '19 Ara 2026',
+      canceledAt: 'Bugün',
     }))
     if (role === 'vip') {
       setRoleState('member')
@@ -484,7 +554,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const record: AdminAuditRecord = {
       ...entry,
       id: `AUD-${Math.floor(9100 + Math.random() * 899)}`,
-      date: '19 Ara 2026, Az önce',
+      date: 'Az önce',
       operator: 'admin@dizireels.tr',
     }
     setAdminAuditLog((prev) => [record, ...prev])
@@ -505,13 +575,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         paidCoins,
         bonusCoins,
         totalCoins,
+        dailyBonusClaimed,
+        claimDailyBonus,
         favorites,
         toggleFavorite,
         unlockedEpisodes,
         isEpisodeUnlocked,
         unlockEpisodeWithCoins,
-        completeDemoCheckout,
-        failDemoCheckout,
+        completeCheckout,
+        failCheckout,
         lastCheckoutResult,
         invoices,
         vipSubscription,

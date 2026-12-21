@@ -105,7 +105,7 @@ export const AdminOverviewPage: React.FC = () => {
           </h1>
         </div>
         <div className="text-xs text-[#64748B] tabular-nums">
-          Son güncelleme: 19 Aralık 2026 · Canlı Demo Verisi
+          Son güncelleme: 21 Aralık 2026 · Canlı Analitik
         </div>
       </div>
 

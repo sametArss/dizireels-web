@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Search,
   X,
@@ -104,17 +105,25 @@ export const SearchModal: React.FC = () => {
     navigate(`/kesfet${clean ? `?q=${encodeURIComponent(clean)}` : ''}`)
   }
 
-  if (!searchModalOpen) return null
-
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-start justify-center pt-[10vh] px-4 bg-black/75 backdrop-blur-md"
-      onClick={() => setSearchModalOpen(false)}
-    >
-      <div
-        className="w-full max-w-2xl rounded-2xl bg-[#111118]/95 border border-[rgba(255,255,255,0.14)] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {searchModalOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[80] flex items-start justify-center pt-[10vh] px-4 bg-black/75 backdrop-blur-md"
+          onClick={() => setSearchModalOpen(false)}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: -12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: -8 }}
+            transition={{ type: 'spring', damping: 26, stiffness: 360 }}
+            className="w-full max-w-2xl rounded-2xl bg-[#111118]/95 border border-[rgba(255,255,255,0.14)] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Search Input Header */}
         <form
           onSubmit={(e) => {
@@ -268,7 +277,9 @@ export const SearchModal: React.FC = () => {
             </>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

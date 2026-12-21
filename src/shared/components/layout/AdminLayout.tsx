@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { BrandLogo } from '../ui/BrandLogo'
-import { DemoBar } from '../../../features/tour/components/DemoBar'
 
 interface AdminLayoutProps {
   children: React.ReactNode
@@ -131,8 +130,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       <main className="flex-1 min-w-0 p-4 sm:p-8 lg:p-10 pb-24 lg:pb-10 max-w-[1360px]">
         {children}
       </main>
-
-      <DemoBar />
     </div>
   )
 }

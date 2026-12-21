@@ -29,7 +29,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     category: 'Coin Paketi',
     amountTry: 149.9,
     status: 'Ödendi',
-    paymentMethod: 'Demo Kart •••• 4242',
+    paymentMethod: 'Kredi Kartı •••• 4242',
   },
   {
     id: 'DR-2026-79104',
@@ -38,7 +38,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     category: 'VIP Abonelik',
     amountTry: 189.9,
     status: 'Ödendi',
-    paymentMethod: 'Demo Kart •••• 4242',
+    paymentMethod: 'Kredi Kartı •••• 4242',
   },
   {
     id: 'DR-2026-64320',
@@ -47,7 +47,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     category: 'Coin Paketi',
     amountTry: 49.9,
     status: 'Ödendi',
-    paymentMethod: 'Demo Kart •••• 4242',
+    paymentMethod: 'Kredi Kartı •••• 4242',
   },
 ]
 

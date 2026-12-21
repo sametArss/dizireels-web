@@ -13,10 +13,8 @@ import {
   Bell,
   CheckCheck,
   HelpCircle,
-  Compass,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
-import { useTour } from '../../context/TourContext'
 import { BrandLogo } from '../ui/BrandLogo'
 
 export const Navbar: React.FC = () => {
@@ -31,7 +29,6 @@ export const Navbar: React.FC = () => {
     markNotificationRead,
     markAllNotificationsRead,
   } = useApp()
-  const { tourActive, startTour } = useTour()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -87,30 +84,8 @@ export const Navbar: React.FC = () => {
           </kbd>
         </button>
 
-        {/* Right: Clean Mobile Actions (Search, Bell, Coin, Tour) + Desktop User Menu */}
+        {/* Right: Clean Actions (Search, Bell, Coin, User) */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Guided Tour Trigger */}
-          <button
-            type="button"
-            onClick={startTour}
-            className={`relative h-10 sm:h-9 px-2.5 sm:px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-all ${
-              tourActive
-                ? 'bg-[#FF2E54]/20 text-[#FF2E54] border-[#FF2E54]/50'
-                : 'bg-[#171721] hover:bg-[#1F1F2E] text-[#F8FAFC] border-[#FF2E54]/40 hover:border-[#FF2E54]/70'
-            }`}
-            title="12 Adımlık İnteraktif Sistem Turunu Başlat"
-            aria-label="Turu Başlat"
-          >
-            {!tourActive && (
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF2E54] opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FF2E54]" />
-              </span>
-            )}
-            <Compass className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#FF2E54] shrink-0" />
-            <span className="hidden sm:inline">Turu Başlat</span>
-          </button>
-
           {/* Mobile Search Icon (44px touch target feel) */}
           <button
             type="button"

@@ -39,7 +39,7 @@ export const CheckoutSuccessPage: React.FC = () => {
 
         <div className="space-y-1.5">
           <span className="text-xs font-bold uppercase tracking-wider text-[#10B981]">
-            Ödeme Onaylandı (Demo)
+            Ödeme Onaylandı
           </span>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#F8FAFC]">
             Siparişiniz Tamamlandı
@@ -122,7 +122,7 @@ export const CheckoutFailedPage: React.FC = () => {
           amountTry: 149.9,
           date: '19 Ara 2026',
           errorReason:
-            '3D Secure doğrulaması tamamlanamadı veya demo kart reddedildi. Hesabınızdan herhangi bir çekim yapılmadı.',
+            '3D Secure doğrulaması tamamlanamadı veya kart bakiyesi yetersiz. Hesabınızdan herhangi bir çekim yapılmadı.',
         }
 
   return (

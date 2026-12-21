@@ -2,13 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, SlidersHorizontal, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
-import { useTour } from '../../context/TourContext'
 
 const COOKIE_KEY = 'dizireels_cookie_consent'
 
 export const CookieBanner: React.FC = () => {
   const { showToast } = useApp()
-  const { tourActive } = useTour()
   const [visible, setVisible] = useState(false)
   const [prefsOpen, setPrefsOpen] = useState(false)
   const [analyticsEnabled, setAnalyticsEnabled] = useState(true)
@@ -47,13 +45,13 @@ export const CookieBanner: React.FC = () => {
     showToast('Çerez tercihleriniz kaydedildi.', 'info')
   }
 
-  if (tourActive || (!visible && !prefsOpen)) return null
+  if (!visible && !prefsOpen) return null
 
   return (
     <>
-      {/* Minimal Bottom-Left Bar (never collides with MobileBottomNav or DemoBar) */}
+      {/* Minimal Bottom-Left Bar (sits cleanly above MobileBottomNav) */}
       {visible && !prefsOpen && (
-        <div className="fixed bottom-20 left-3 right-16 md:bottom-4 md:left-4 md:right-auto md:max-w-lg z-40">
+        <div className="fixed bottom-20 left-3 right-3 md:bottom-4 md:left-4 md:right-auto md:max-w-lg z-40">
           <div className="p-4 rounded-2xl bg-[#111118]/95 backdrop-blur-xl border border-[rgba(255,255,255,0.14)] shadow-2xl space-y-3">
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-lg bg-[#171721] border border-[rgba(255,255,255,0.08)] flex items-center justify-center shrink-0 mt-0.5">

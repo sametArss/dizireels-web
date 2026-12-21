@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Play,
   Pause,
@@ -25,7 +26,6 @@ import {
 } from 'lucide-react'
 import { generateEpisodes, MOCK_DRAMAS } from '../../catalog/data/mockDramas'
 import { useApp } from '../../../shared/context/AppContext'
-import { useTour } from '../../../shared/context/TourContext'
 import { NotFoundPage } from '../../../shared/pages/errors/ErrorPages'
 import { BrandSpinner } from '../../../shared/components/ui/Preloader'
 
@@ -53,7 +53,6 @@ export const WatchPage: React.FC = () => {
     showToast,
     searchModalOpen,
   } = useApp()
-  const { tourActive, tourStep } = useTour()
 
   const drama = MOCK_DRAMAS.find((d) => d.slug === slug)
   const episodeNumber = Math.max(1, parseInt(episode || '1', 10) || 1)
@@ -85,11 +84,9 @@ export const WatchPage: React.FC = () => {
     return () => document.removeEventListener('fullscreenchange', onFsChange)
   }, [])
 
-  const forceTourPaywall = tourActive && tourStep === 5 && episodeNumber === 7
-  const unlocked =
-    drama && !forceTourPaywall
-      ? isEpisodeUnlocked(drama.slug, currentEp.number, drama.freeEpisodes)
-      : false
+  const unlocked = drama
+    ? isEpisodeUnlocked(drama.slug, currentEp.number, drama.freeEpisodes)
+    : false
 
   useEffect(() => {
     setCurrentSec(0)
@@ -858,15 +855,24 @@ export const WatchPage: React.FC = () => {
       </aside>
 
       {/* MOBILE BOTTOM SHEET DRAWER FOR EPISODES (< lg) */}
-      {mobileEpisodesOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-[75] flex flex-col justify-end bg-black/70 backdrop-blur-sm"
-          onClick={() => setMobileEpisodesOpen(false)}
-        >
-          <div
-            className="w-full max-h-[80dvh] rounded-t-2xl bg-[#111118] border-t border-[rgba(255,255,255,0.14)] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {mobileEpisodesOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="lg:hidden fixed inset-0 z-[75] flex flex-col justify-end bg-black/70 backdrop-blur-sm"
+            onClick={() => setMobileEpisodesOpen(false)}
           >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+              className="w-full max-h-[80dvh] rounded-t-2xl bg-[#111118] border-t border-[rgba(255,255,255,0.14)] flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Grab Handle + Header */}
             <div className="pt-2.5 pb-3 px-4 border-b border-[rgba(255,255,255,0.08)] space-y-3">
               <div className="w-10 h-1 rounded-full bg-white/20 mx-auto" />
@@ -933,9 +939,10 @@ export const WatchPage: React.FC = () => {
                 Coin Yükle / VIP
               </Link>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
